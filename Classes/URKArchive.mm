@@ -92,12 +92,16 @@ NS_DESIGNATED_INITIALIZER
 + (void)initialize {
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
+#ifdef SWIFTPM_MODULE_BUNDLE
+        _resources = SWIFTPM_MODULE_BUNDLE;
+#else
         NSBundle *mainBundle = [NSBundle mainBundle];
         NSURL *resourcesURL = [mainBundle URLForResource:@"UnrarKitResources" withExtension:@"bundle"];
         
         _resources = (resourcesURL
                       ? [NSBundle bundleWithURL:resourcesURL]
                       : mainBundle);
+#endif
         
         URKLogInit();
     });
@@ -1348,7 +1352,7 @@ int CALLBACK AllowCancellationCallbackProc(UINT msg, long UserData, long P1, lon
     if (self.rarFile == 0 || self.flags->OpenResult != 0) {
         NSString *errorName = nil;
         [self assignError:error code:(NSInteger)self.flags->OpenResult errorName:&errorName];
-        URKLogError("Error opening archive: %{public}@ (%d)", errorName, self.flags->OpenResult);
+        URKLogError("Error opening archive: %{public}@ (%u)", errorName, self.flags->OpenResult);
         return NO;
     }
 
