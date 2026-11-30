@@ -99,6 +99,16 @@ jobs:
       - checkout
       - use-test-deployment-targets
       - run:
+          name: Boot the iOS simulator used by CocoaPods lint
+          command: |
+            simulator_id=$(ruby -rcocoapods -rfourflusher -e '
+              spec = Pod::Specification.from_file("UnrarKit.podspec")
+              simulator = Fourflusher::SimControl.new.simulator(:oldest, :ios, spec.deployment_target(:ios))
+              warn "Booting #{simulator}"
+              puts simulator.id
+            ')
+            xcrun simctl bootstatus "$simulator_id" -b
+      - run:
           name: Validate - CocoaPods
           command: ./Scripts/cocoapod-validate.sh
 
