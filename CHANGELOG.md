@@ -2,6 +2,7 @@
 
 ## 2.11
 
+* Raised the minimum deployment targets to macOS 12.0 and iOS 15.0 for both CocoaPods and Carthage.
 * Moved Apple builds, package validation, and tagged releases to CircleCI.
 * Fixed a header name conflict with Realm (Issue #90)
 * Incorrect passwords in RAR5 archives now produce a specific and helpful error message (PR #101 - Thanks to [@gpotari](https://github.com/gpotari) for the idea and implementation!)

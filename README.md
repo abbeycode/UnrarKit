@@ -14,6 +14,8 @@ I'm always open to improvements, so please submit your pull requests, or [create
 
 # Installation
 
+UnrarKit 2.11 requires macOS 12.0 or later on Mac and iOS 15.0 or later on iPhone and iPad.
+
 UnrarKit supports both [CocoaPods](https://cocoapods.org/) and [Carthage](https://github.com/Carthage/Carthage). CocoaPods does not support dynamic framework targets (as of v0.39.0), so in that case, please use Carthage.
 
 Cartfile:
@@ -174,9 +176,7 @@ Full documentation for the project is available on [CocoaDocs](http://cocoadocs.
 
 # Logging
 
-For all OS versions from 2016 onward (macOS 10.12, iOS 10, tvOS 10, watchOS 3), UnzipKit uses the new [Unified Logging framework](https://developer.apple.com/documentation/os/logging) for logging and Activity Tracing. You can view messages at the Info or Debug level to view more details of how UnzipKit is working, and use Activity Tracing to help pinpoint the code path that's causing a particular error.
-
-As a fallback, regular `NSLog` is used on older OSes, with all messages logged at the same level.
+UnrarKit uses Apple's unified logging system for logging and activity tracing. View messages at the Info or Debug level for details about an operation, or use activity tracing to follow the calls that led to an error. [Apple logging documentation](https://developer.apple.com/documentation/os/logging)
 
 When debugging your own code, if you'd like to decrease the verbosity of the UnrarKit framework, you can run the following command:
 
@@ -238,7 +238,7 @@ Used when a Cocoa framework method comes back with an error. There are only a ha
 
 # Publishing a release
 
-CircleCI runs the macOS and iOS tests, analyzes the example app, and validates the library with CocoaPods and Carthage using Xcode 27.2. On a version tag such as `2.11`, `2.11.1`, or `2.11-beta2`, CircleCI uses Xcode 16.4 to build the release XCFramework and validate the published podspec at their existing minimum OS versions.
+CircleCI uses Xcode 27.2 for tests, example app analysis, package validation, and tagged releases. On a version tag such as `2.11`, `2.11.1`, or `2.11-beta2`, the Carthage job builds the release XCFramework for macOS 12.0 and iOS 15.0. Both publishing jobs wait for Carthage and CocoaPods validation to pass.
 
 * The GitHub job attaches the validated `UnrarKit.xcframework.zip` to a release with its changelog notes. Beta tags produce prereleases.
 * The CocoaPods job lints the tagged source and submits its podspec to Trunk. GitHub publication can proceed independently if Trunk stops accepting new versions. [CocoaPods Trunk read-only plan](https://blog.cocoapods.org/CocoaPods-Specs-Repo/)

@@ -10,8 +10,8 @@ Pod::Spec.new do |s|
   # Removed to silence validation warnings until issue is resolved: https://github.com/CocoaPods/CocoaPods/issues/10291
 #   s.social_media_url = "https://twitter.com/dovfrankel"
   s.source           = { :git => "https://github.com/abbeycode/UnrarKit.git", :tag => "#{s.version}" }
-  s.ios.deployment_target = "12.0"
-  s.osx.deployment_target = "10.13"
+  s.ios.deployment_target = "15.0"
+  s.osx.deployment_target = "12.0"
   s.requires_arc = "Classes/**/*"
   s.source_files = "Classes/**/*.{mm,m,h}"
   s.public_header_files = "Classes/*.h"
