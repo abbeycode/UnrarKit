@@ -3,8 +3,19 @@ version: 2.1
 executors:
   my-xcode:
     macos:
+      xcode: 27.2.0
+    resource_class: m4pro.medium
+  compatibility-xcode:
+    macos:
       xcode: 16.4.0
     resource_class: m4pro.medium
+
+commands:
+  use-test-deployment-targets:
+    steps:
+      - run:
+          name: Set deployment targets for Xcode 27 tests and validation
+          command: printf 'export XCODE_XCCONFIG_FILE=%q\n' "$PWD/.circleci/xcode27.xcconfig" >> "$BASH_ENV"
 
 workflows:
   version: 2
@@ -37,17 +48,21 @@ workflows:
             - Test - iOS
             - Test - Example App
 
-      - publish-github:
-          requires: &validated
+      - package-release:
+          requires:
             - validate-CocoaPods
             - validate-Carthage
           filters: &release-only
             branches:
               ignore: /.*/
             tags: *release-tags
+      - publish-github:
+          requires: &packaged
+            - package-release
+          filters: *release-only
           context: unrarkit-release
       - publish-cocoapods:
-          requires: *validated
+          requires: *packaged
           filters: *release-only
           context: unrarkit-release
 
@@ -56,24 +71,33 @@ jobs:
     executor: my-xcode
     steps:
       - checkout
+      - use-test-deployment-targets
+      - run:
+          name: Show macOS and Xcode versions
+          command: |
+            sw_vers
+            xcodebuild -version
       - run: Scripts/ci-analyze.sh -scheme UnrarKit -destination 'platform=macOS,arch=arm64' test
 
   test-iOS:
     executor: my-xcode
     steps:
       - checkout
-      - run: Scripts/ci-analyze.sh -scheme UnrarKit -destination 'platform=iOS Simulator,name=iPhone 16,OS=18.5' test
+      - use-test-deployment-targets
+      - run: Scripts/ci-analyze.sh -scheme UnrarKit -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=27.2' test
 
   test-ExampleApp:
     executor: my-xcode
     steps:
       - checkout
+      - use-test-deployment-targets
       - run: Scripts/ci-analyze.sh -scheme UnrarExample -destination 'generic/platform=iOS Simulator'
 
   validate-CocoaPods:
     executor: my-xcode
     steps:
       - checkout
+      - use-test-deployment-targets
       - run:
           name: Validate - CocoaPods
           command: ./Scripts/cocoapod-validate.sh
@@ -83,23 +107,27 @@ jobs:
     steps:
       - checkout:
           method: full
+      - use-test-deployment-targets
       - run: brew install carthage
       - run:
           name: Validate - Carthage
+          command: ./Scripts/carthage-validate.sh
+
+  package-release:
+    executor: compatibility-xcode
+    steps:
+      - checkout:
+          method: full
+      - run: brew install carthage
+      - run:
+          name: Build the release XCFramework at its published deployment targets
           command: |
-            if [[ -n "${CIRCLE_TAG:-}" ]]; then
-              mkdir -p release
-              ./Scripts/archive-carthage.sh "$PWD/release/UnrarKit.xcframework.zip"
-            else
-              ./Scripts/carthage-validate.sh
-            fi
-      - when:
-          condition: << pipeline.git.tag >>
-          steps:
-            - persist_to_workspace:
-                root: release
-                paths:
-                  - UnrarKit.xcframework.zip
+            mkdir -p release
+            ./Scripts/archive-carthage.sh "$PWD/release/UnrarKit.xcframework.zip"
+      - persist_to_workspace:
+          root: release
+          paths:
+            - UnrarKit.xcframework.zip
 
   publish-github:
     docker:
@@ -116,7 +144,7 @@ jobs:
       - run: ./Scripts/push-output.sh github
 
   publish-cocoapods:
-    executor: my-xcode
+    executor: compatibility-xcode
     steps:
       - checkout
       - run: ./Scripts/push-output.sh cocoapods
