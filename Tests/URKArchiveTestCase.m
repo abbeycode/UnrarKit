@@ -7,7 +7,6 @@
 //
 
 #import "URKArchiveTestCase.h"
-#import "UnrarKit_Tests-Swift.h"
 
 #import <zlib.h>
 
@@ -275,13 +274,11 @@ static NSURL *originalLargeArchiveURL;
         archiveFileName = [uniqueString stringByAppendingPathExtension:@"rar"];
     }
     
-    NSString *binPath;
-    
-    if ([self.machineHardwareName isEqualTo:@"arm64"]) {
-        binPath = @"Test Data/bin/arm";
-    } else {
-        binPath = @"Test Data/bin/x64";
-    }
+#if defined(__arm64__)
+    NSString *binPath = @"Test Data/bin/arm";
+#else
+    NSString *binPath = @"Test Data/bin/x64";
+#endif
     
     NSURL *rarExec = [[NSBundle bundleForClass:[self class]] URLForResource:@"rar"
                                                               withExtension:nil

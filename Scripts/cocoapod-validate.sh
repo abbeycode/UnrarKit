@@ -1,29 +1,21 @@
 #!/bin/bash
+set -eo pipefail
 
-set -ev
-set -o pipefail
-
-git fetch --tags
-
-if [ -z "$TRAVIS_TAG" ]; then
-    TRAVIS_TAG_SUBSTITUTED=1
-    export TRAVIS_TAG="$(git tag -l | tail -1)"
-    echo "Not a tagged build. Using last tag ($TRAVIS_TAG) for pod lib lint..."
+if [[ -n "${CIRCLE_TAG:-}" ]]; then
+    UNRARKIT_VERSION=$CIRCLE_TAG
+else
+    git fetch --tags
+    UNRARKIT_VERSION=$(git describe --tags --abbrev=0)
 fi
+export UNRARKIT_VERSION
+echo "Using $UNRARKIT_VERSION for pod lib lint"
 
-# For linting purposes, fix the error in dll.hpp
-sed -i .original 's/RARGetDllVersion();/RARGetDllVersion(void);/' Libraries/unrar/dll.hpp
+# CocoaPods also compiles the vendored header as C, which requires a prototype.
+header=Libraries/unrar/dll.hpp
+backup=$(mktemp "${TMPDIR:-/tmp}/unrarkit-dll.XXXXXX")
+cp -p "$header" "$backup"
+trap 'cp -p "$backup" "$header" && rm -f "$backup"' EXIT
+sed 's/RARGetDllVersion();/RARGetDllVersion(void);/' "$backup" > "$header"
 
-# Lint the podspec to check for errors. Don't call `pod spec lint`, because we want it to evaluate locally
-
-# Using sed to remove logging from output until CocoaPods issue #7577 is implemented and I can use the
-# OS_ACTIVITY_MODE = disable environment variable from the test spec scheme
+# Lint this checkout and its test spec. Filter out the library's verbose OS logging.
 pod lib lint --verbose | sed -l '/xctest\[/d; /^$/d'
-
-# Put back the original dll.hpp
-mv Libraries/unrar/dll.hpp.original Libraries/unrar/dll.hpp
-
-if [ -n "$TRAVIS_TAG_SUBSTITUTED" ]; then
-    echo "Unsetting TRAVIS_TAG..."
-    unset TRAVIS_TAG
-fi

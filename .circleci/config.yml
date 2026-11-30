@@ -3,82 +3,120 @@ version: 2.1
 executors:
   my-xcode:
     macos:
-      xcode: 13.2.1
+      xcode: 16.4.0
+    resource_class: m4pro.medium
 
 workflows:
   version: 2
   test-validate-release:
     jobs:
       # Testing
-      - test-Mac
-      - test-iOS
-      - test-ExampleApp
+      - test-Mac:
+          name: Test - Mac
+          filters: &branches-and-release-tags
+            tags: &release-tags
+              only: /^[0-9]+(\.[0-9]+)+(-beta[0-9]*)?$/
+      - test-iOS:
+          name: Test - iOS
+          filters: *branches-and-release-tags
+      - test-ExampleApp:
+          name: Test - Example App
+          filters: *branches-and-release-tags
 
       # Validation
       - validate-CocoaPods:
+          filters: *branches-and-release-tags
           requires:
-            - test-Mac
-            - test-iOS
-            - test-ExampleApp
+            - Test - Mac
+            - Test - iOS
+            - Test - Example App
       - validate-Carthage:
+          filters: *branches-and-release-tags
           requires:
-            - test-Mac
-            - test-iOS
-            - test-ExampleApp
+            - Test - Mac
+            - Test - iOS
+            - Test - Example App
 
-      # Release
-#      - release:
-#          # Only run for tags
-#          filters:
-#            branches:
-#              ignore: /.*/
-#            tags:
-#              only: /.*/
-#          requires:
-#            - validate-CocoaPods
-#            - validate-Carthage
+      - publish-github:
+          requires: &validated
+            - validate-CocoaPods
+            - validate-Carthage
+          filters: &release-only
+            branches:
+              ignore: /.*/
+            tags: *release-tags
+          context: unrarkit-release
+      - publish-cocoapods:
+          requires: *validated
+          filters: *release-only
+          context: unrarkit-release
 
 jobs:
   test-Mac:
-    name: Test - Mac
     executor: my-xcode
     steps:
       - checkout
-      # The CLANG arguments and find command fail the build on analyzer errors
-      - run: xcodebuild -workspace UnrarKit.xcworkspace -scheme UnrarKit -sdk macosx -configuration Release -quiet analyze test CLANG_ANALYZER_OUTPUT=html CLANG_ANALYZER_OUTPUT_DIR=analyzer-output && [[ -z `find analyzer-output -name "*.html"` ]]
+      - run: Scripts/ci-analyze.sh -scheme UnrarKit -destination 'platform=macOS,arch=arm64' test
 
   test-iOS:
-    name: Test - iOS
     executor: my-xcode
     steps:
       - checkout
-      # The CLANG arguments and find command fail the build on analyzer errors
-      - run: xcodebuild -workspace UnrarKit.xcworkspace -scheme UnrarKit -destination 'platform=iOS Simulator,name=iPhone 11,OS=latest' -configuration Release analyze test CLANG_ANALYZER_OUTPUT=html CLANG_ANALYZER_OUTPUT_DIR=analyzer-output && [[ -z `find analyzer-output -name "*.html"` ]]
+      - run: Scripts/ci-analyze.sh -scheme UnrarKit -destination 'platform=iOS Simulator,name=iPhone 16,OS=18.5' test
 
   test-ExampleApp:
-    name: Test - Example App
     executor: my-xcode
     steps:
       - checkout
-      # The CLANG arguments and find command fail the build on analyzer errors
-      - run: xcodebuild -workspace UnrarKit.xcworkspace -scheme UnrarExample -sdk iphonesimulator -configuration Release analyze CLANG_ANALYZER_OUTPUT=html CLANG_ANALYZER_OUTPUT_DIR=analyzer-output && [[ -z `find analyzer-output -name "*.html"` ]]
+      - run: Scripts/ci-analyze.sh -scheme UnrarExample -destination 'generic/platform=iOS Simulator'
 
   validate-CocoaPods:
-    name: Validate - CocoaPods
     executor: my-xcode
     steps:
       - checkout
-      - run: ./Scripts/cocoapod-validate.sh
+      - run:
+          name: Validate - CocoaPods
+          command: ./Scripts/cocoapod-validate.sh
 
   validate-Carthage:
-    name: Validate - Carthage
+    executor: my-xcode
+    steps:
+      - checkout:
+          method: full
+      - run: brew install carthage
+      - run:
+          name: Validate - Carthage
+          command: |
+            if [[ -n "${CIRCLE_TAG:-}" ]]; then
+              mkdir -p release
+              ./Scripts/archive-carthage.sh "$PWD/release/UnrarKit.xcframework.zip"
+            else
+              ./Scripts/carthage-validate.sh
+            fi
+      - when:
+          condition: << pipeline.git.tag >>
+          steps:
+            - persist_to_workspace:
+                root: release
+                paths:
+                  - UnrarKit.xcframework.zip
+
+  publish-github:
+    docker:
+      - image: cimg/base:stable
+    steps:
+      - checkout
+      - attach_workspace:
+          at: release
+      - run: |
+          if ! command -v gh >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y gh
+          fi
+      - run: ./Scripts/push-output.sh github
+
+  publish-cocoapods:
     executor: my-xcode
     steps:
       - checkout
-      - run: ./Scripts/carthage-validate.sh
-
-#  release:
-#    executor: my-xcode
-#    steps:
-#      - checkout
-#      - run: ./Scripts/push-output.sh
+      - run: ./Scripts/push-output.sh cocoapods
