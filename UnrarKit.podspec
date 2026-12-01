@@ -1,8 +1,6 @@
 Pod::Spec.new do |s|
   s.name             = "UnrarKit"
-  s.version          = ENV.fetch("UNRARKIT_VERSION") do
-    Xcodeproj::Plist.read_from_path(File.join(__dir__, "Resources/UnrarKit-Info.plist")).fetch("CFBundleShortVersionString")
-  end
+  s.version          = "2.10-beta8"
   s.summary          = "UnrarKit is here to enable Mac and iOS Cocoa apps to easily work with RAR files for read-only operations"
   s.license          = "BSD"
   s.homepage         = "https://github.com/abbeycode/UnrarKit"

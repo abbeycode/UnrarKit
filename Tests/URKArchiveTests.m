@@ -71,6 +71,22 @@
 }
 #endif
 
+- (void)testOpeningArchiveAfterRemoval {
+    NSURL *url = self.testFileURLs[@"Test Archive.rar"];
+    NSError *error = nil;
+    URKArchive *archive = [[URKArchive alloc] initWithURL:url error:&error];
+    XCTAssertNotNil(archive);
+    XCTAssertNil(error);
+
+    XCTAssertTrue([[NSFileManager defaultManager] removeItemAtURL:url error:&error]);
+    XCTAssertNil(error);
+    XCTAssertNil(archive.filename);
+    XCTAssertNil([archive listFilenames:&error]);
+    XCTAssertEqualObjects(error.domain, URKErrorDomain);
+    XCTAssertEqual(error.code, URKErrorCodeArchiveNotFound);
+    XCTAssertFalse(archive.isPasswordProtected);
+}
+
 - (void)testUncompressedSize {
     NSURL *testArchiveURL = self.testFileURLs[@"Test Archive.rar"];
     

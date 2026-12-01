@@ -15,7 +15,7 @@ workflows:
           name: Test - Mac
           filters: &branches-and-release-tags
             tags: &release-tags
-              only: /^[0-9]+(\.[0-9]+)+(-beta[0-9]*)?$/
+              only: /^[0-9]+\.[0-9]+(\.[0-9]+)?(-beta[0-9]*)?$/
       - test-iOS:
           name: Test - iOS
           filters: *branches-and-release-tags
@@ -103,11 +103,7 @@ jobs:
           name: Validate - Carthage
           command: |
             if [[ -n "${CIRCLE_TAG:-}" ]]; then
-              framework_version=$(plutil -extract CFBundleShortVersionString raw -o - Resources/UnrarKit-Info.plist)
-              if [[ "$framework_version" != "$CIRCLE_TAG" ]]; then
-                echo "Release tag $CIRCLE_TAG differs from framework version $framework_version" >&2
-                exit 1
-              fi
+              ./Scripts/set-version.sh --verify "$CIRCLE_TAG"
               mkdir -p release
               ./Scripts/archive-carthage.sh "$PWD/release/UnrarKit.xcframework.zip"
             else
@@ -135,5 +131,6 @@ jobs:
   publish-cocoapods:
     executor: my-xcode
     steps:
-      - checkout
+      - checkout:
+          method: full
       - run: ./Scripts/push-output.sh cocoapods

@@ -256,7 +256,7 @@ Before pushing a build, you must:
 
     This does the following:
 
-    1. Updates the [UnrarKit-Info.plist](Resources/UnrarKit-Info.plist) file to indicate the new version number, and commits it
+    1. Records the full tag in the podspec, sets the numeric marketing version in the framework and resource bundle, and increments their shared build number. For example, `2.11-beta2` uses marketing version `2.11.0`. The script commits those files together.
 
     2. Makes an annotated tag whose message contains the release notes entered in Step 1
 

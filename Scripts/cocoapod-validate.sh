@@ -1,20 +1,18 @@
 #!/bin/bash
 set -eo pipefail
 
-if [[ -n "${CIRCLE_TAG:-}" ]]; then
-    UNRARKIT_VERSION=$CIRCLE_TAG
-else
-    git fetch --tags
-    UNRARKIT_VERSION=$(git describe --tags --abbrev=0)
-fi
-export UNRARKIT_VERSION
-echo "Using $UNRARKIT_VERSION for pod lib lint"
+validation_dir=$(mktemp -d "${TMPDIR:-/tmp}/unrarkit-pod.XXXXXX")
+header=Libraries/unrar/dll.hpp
+backup="$validation_dir/dll.hpp"
+cp -p "$header" "$backup"
+trap 'cp -p "$backup" "$header" && rm -rf "$validation_dir"' EXIT
+
+# CocoaPods evaluates a remote podspec before checking out the source.
+mkdir "$validation_dir/spec"
+cp UnrarKit.podspec "$validation_dir/spec"
+(cd "$validation_dir/spec" && pod ipc spec UnrarKit.podspec)
 
 # CocoaPods also compiles the vendored header as C, which requires a prototype.
-header=Libraries/unrar/dll.hpp
-backup=$(mktemp "${TMPDIR:-/tmp}/unrarkit-dll.XXXXXX")
-cp -p "$header" "$backup"
-trap 'cp -p "$backup" "$header" && rm -f "$backup"' EXIT
 sed 's/RARGetDllVersion();/RARGetDllVersion(void);/' "$backup" > "$header"
 
 # Lint this checkout and its test spec. Filter out the library's verbose OS logging.

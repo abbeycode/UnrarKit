@@ -1319,6 +1319,13 @@ int CALLBACK AllowCancellationCallbackProc(UINT msg, long UserData, long P1, lon
 {
     URKCreateActivity("-_unrarOpenFile:inMode:withPassword:error:");
 
+    const char *path = rarFile.UTF8String;
+    if (!path) {
+        NSString *errorName = nil;
+        URKErrorCode code = rarFile ? URKErrorCodeStringConversion : URKErrorCodeArchiveNotFound;
+        return [self assignError:error code:code errorName:&errorName];
+    }
+
     if (error) {
         URKLogDebug("Error pointer passed in");
         *error = nil;
@@ -1335,7 +1342,7 @@ int CALLBACK AllowCancellationCallbackProc(UINT msg, long UserData, long P1, lon
 
     URKLogDebug("Setting archive name...");
     
-    self.flags->ArcName = strdup(rarFile.UTF8String);
+    self.flags->ArcName = strdup(path);
     self.flags->OpenMode = (uint)mode;
     self.flags->OpFlags = self.ignoreCRCMismatches ? ROADOF_KEEPBROKEN : 0;
 
