@@ -5,6 +5,17 @@ executors:
     macos:
       xcode: 27.2.0
     resource_class: m4pro.medium
+    environment:
+      IOS_TEST_DESTINATION: platform=iOS Simulator,name=iPhone 18 Pro,OS=27.2
+
+commands:
+  run-test-suite:
+    parameters:
+      suite:
+        type: string
+    steps:
+      - run: command -v xcresultparser >/dev/null || brew install xcresultparser
+      - run: circleci testsuite run "<< parameters.suite >>"
 
 workflows:
   version: 2
@@ -57,13 +68,15 @@ jobs:
           command: |
             sw_vers
             xcodebuild -version
-      - run: Scripts/ci-analyze.sh -scheme UnrarKit -destination 'platform=macOS,arch=arm64' test
+      - run-test-suite:
+          suite: macOS
 
   test-iOS:
     executor: my-xcode
     steps:
       - checkout
-      - run: Scripts/ci-analyze.sh -scheme UnrarKit -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=27.2' test
+      - run-test-suite:
+          suite: iOS
 
   test-ExampleApp:
     executor: my-xcode
