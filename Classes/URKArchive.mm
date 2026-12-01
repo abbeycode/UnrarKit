@@ -10,6 +10,7 @@
 #import "NSString+UnrarKit.h"
 
 #import "zlib.h"
+#include <memory>
 
 RarHppIgnore
 #import "rar.hpp"
@@ -24,6 +25,22 @@ BOOL unrarkitIsAtLeast10_13SDK;
 #endif
 
 static NSBundle *resourcesBundle = nil;
+
+// ConvertAttributes caches the process umask with an unsynchronized read and
+// restore. Initialize it once when UnRAR first needs to process file attributes.
+static void prepareUnrarFileAttributes(void) {
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        std::unique_ptr<Archive> archive(new Archive);
+        archive->FileHead.HSType = HSYS_UNIX;
+        archive->ConvertAttributes();
+    });
+}
+
+static int processFileData(HANDLE file, int operation, char *destination) {
+    prepareUnrarFileAttributes();
+    return RARProcessFile(file, operation, destination, NULL);
+}
 
 typedef enum : NSUInteger {
     URKReadHeaderLoopActionStopReading,
@@ -98,6 +115,8 @@ NS_DESIGNATED_INITIALIZER
         resourcesBundle = resourcesURL ? [NSBundle bundleWithURL:resourcesURL] : mainBundle;
 #endif
         
+        // The first Rijndael constructor builds shared AES tables for all archives.
+        (void)Rijndael();
         URKLogInit();
     });
 }
@@ -563,7 +582,7 @@ NS_DESIGNATED_INITIALIZER
             };
             RARSetCallback(welf.rarFile, AllowCancellationCallbackProc, (long)shouldCancelBlock);
 
-            PFCode = RARProcessFile(welf.rarFile, RAR_EXTRACT, cFilePath, NULL);
+            PFCode = processFileData(welf.rarFile, RAR_EXTRACT, cFilePath);
             if (![welf didReturnSuccessfully:PFCode]) {
                 RARSetCallback(welf.rarFile, NULL, NULL);
                 
@@ -716,7 +735,7 @@ NS_DESIGNATED_INITIALIZER
         RARSetCallback(welf.rarFile, BufferedReadCallbackProc, (long)bufferedReadBlock);
 
         URKLogInfo("Processing file...");
-        PFCode = RARProcessFile(welf.rarFile, RAR_TEST, NULL, NULL);
+        PFCode = processFileData(welf.rarFile, RAR_TEST, NULL);
         
         RARSetCallback(welf.rarFile, NULL, NULL);
         
@@ -859,7 +878,7 @@ NS_DESIGNATED_INITIALIZER
             RARSetCallback(welf.rarFile, CallbackProc, (long) &callBackBuffer);
 
             URKLogInfo("Processing file...");
-            PFCode = RARProcessFile(welf.rarFile, RAR_TEST, NULL, NULL);
+            PFCode = processFileData(welf.rarFile, RAR_TEST, NULL);
 
             if (![welf didReturnSuccessfully:PFCode]) {
                 NSString *errorName = nil;
@@ -973,7 +992,7 @@ NS_DESIGNATED_INITIALIZER
         RARSetCallback(welf.rarFile, BufferedReadCallbackProc, (long)bufferedReadBlock);
 
         URKLogDebug("Processing file...");
-        PFCode = RARProcessFile(welf.rarFile, RAR_TEST, NULL, NULL);
+        PFCode = processFileData(welf.rarFile, RAR_TEST, NULL);
         
         RARSetCallback(welf.rarFile, NULL, NULL);
 
@@ -1061,7 +1080,7 @@ NS_DESIGNATED_INITIALIZER
         URKLogDebug("Opening and processing archive...");
         
         int RHCode = RARReadHeaderEx(welf.rarFile, welf.header);
-        int PFCode = RARProcessFile(welf.rarFile, RAR_TEST, NULL, NULL);
+        int PFCode = processFileData(welf.rarFile, RAR_TEST, NULL);
 
         if ([welf headerContainsErrors:innerError]) {
             if (error.code == ERAR_MISSING_PASSWORD) {
@@ -1166,7 +1185,7 @@ NS_DESIGNATED_INITIALIZER
                 break;
             }
             
-            if ((PFCode = RARProcessFile(welf.rarFile, RAR_TEST, NULL, NULL)) != ERAR_SUCCESS) {
+            if ((PFCode = processFileData(welf.rarFile, RAR_TEST, NULL)) != ERAR_SUCCESS) {
                 RHCode = PFCode;
                 break;
             }
@@ -1353,6 +1372,11 @@ int CALLBACK AllowCancellationCallbackProc(UINT msg, long UserData, long P1, lon
         [self assignError:error code:(NSInteger)self.flags->OpenResult errorName:&errorName];
         URKLogError("Error opening archive: %{public}@ (%u)", errorName, self.flags->OpenResult);
         return NO;
+    }
+
+    // Advancing a volume or skipping a solid entry can also convert attributes.
+    if ((self.flags->Flags & ROADF_VOLUME) || (mode == RAR_OM_EXTRACT && (self.flags->Flags & ROADF_SOLID))) {
+        prepareUnrarFileAttributes();
     }
 
     self.lastFilepath = nil;
