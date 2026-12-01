@@ -3,7 +3,7 @@
 //  UnrarKit
 //
 
-#import "URKFileInfo.h"
+#import "URKFileInfo-Private.h"
 #import "UnrarKitMacros.h"
 
 #import "NSString+UnrarKit.h"
@@ -19,12 +19,18 @@
 
 #pragma mark - Initialization
 
++ (instancetype)fileInfo:(struct RARHeaderDataEx *)fileHeader {
+    return [self fileInfo:fileHeader headerOffset:-1];
+}
 
-+ (instancetype) fileInfo:(struct RARHeaderDataEx *)fileHeader {
-    return [[URKFileInfo alloc] initWithFileHeader:fileHeader];
++ (instancetype)fileInfo:(struct RARHeaderDataEx *)fileHeader
+             headerOffset:(int64_t)headerOffset
+{
+    return [[URKFileInfo alloc] initWithFileHeader:fileHeader headerOffset:headerOffset];
 }
 
 - (instancetype)initWithFileHeader:(struct RARHeaderDataEx *)fileHeader
+                      headerOffset:(int64_t)headerOffset
 {
     URKCreateActivity("Init URKFileInfo");
 
@@ -46,6 +52,7 @@
         //_fileHasComment = fileHeader->Flags  & (1 << 3)
         
         _isDirectory = (fileHeader->Flags & RHDF_DIRECTORY) ? YES : NO;
+        _headerOffset = headerOffset;
     }
 
     return self;

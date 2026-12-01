@@ -5,13 +5,13 @@ import PackageDescription
 // other translation units, so compiling the entire directory would duplicate them.
 let unrarSources = [
     "archive", "arcread", "blake2s", "cmddata", "consio", "crc", "crypt",
-    "dll", "encname", "errhnd", "extinfo", "extract", "filcreat", "file",
+    "encname", "errhnd", "extinfo", "extract", "filcreat", "file",
     "filefn", "filestr", "find", "getbits", "global", "hash", "headers",
     "match", "options", "pathfn", "qopen", "rar", "rarvm", "rawread",
     "rdwrfn", "recvol", "resource", "rijndael", "rs", "rs16", "scantree",
     "secpassword", "sha1", "sha256", "smallfn", "strfn", "strlist", "system",
     "threadpool", "timefn", "ui", "unicode", "unpack", "volume"
-].map { "unrar/\($0).cpp" }
+].map { "unrar/\($0).cpp" } + ["URKFileHeader.cpp"]
 
 let unrarSettings: [CXXSetting] = [.define("SILENT"), .define("RARDLL")]
 
