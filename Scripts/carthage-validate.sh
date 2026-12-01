@@ -19,16 +19,25 @@ printf 'git "%s" "%s"\n' "$repo" "$commit" > Cartfile
 carthage bootstrap --use-xcframeworks --no-use-binaries --configuration "$configuration" --verbose
 
 framework=Carthage/Build/UnrarKit.xcframework
-for slice in macos-arm64_x86_64 ios-arm64 ios-arm64_x86_64-simulator; do
-    if [[ ! -f "$framework/$slice/UnrarKit.framework/UnrarKit" ]]; then
-        echo "Missing $slice in $framework" >&2
-        exit 1
-    fi
-done
+zip="$validation_dir/UnrarKit.xcframework.zip"
+ditto --norsrc -c -k --keepParent "$framework" "$zip"
+
+# Install the exact ZIP that would be published in a fresh binary-only consumer.
+mkdir binary
+cd binary
+python3 - "$zip" > UnrarKit.json <<'PY'
+import json
+import sys
+from pathlib import Path
+
+print(json.dumps({"1.0.0": Path(sys.argv[1]).as_uri()}))
+PY
+echo 'binary "UnrarKit.json" == 1.0.0' > Cartfile
+carthage update --use-xcframeworks --platform iOS,macOS
+python3 "$repo/Scripts/verify-carthage-xcframework.py" "$framework"
 
 if [[ -n "$archive" ]]; then
-    ditto --norsrc -c -k --keepParent "$framework" UnrarKit.xcframework.zip
-    unzip -uo -qq UnrarKit.xcframework.zip -d extracted
+    unzip -q "$zip" -d extracted
     codesign --verify --strict extracted/UnrarKit.xcframework/ios-arm64_x86_64-simulator/UnrarKit.framework
-    mv UnrarKit.xcframework.zip "$archive"
+    mv "$zip" "$archive"
 fi

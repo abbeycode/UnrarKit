@@ -18,13 +18,10 @@ RarHppIgnore
 
 NSString *URKErrorDomain = @"URKErrorDomain";
 
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wundef"
 #if UNIFIED_LOGGING_SUPPORTED
 os_log_t unrarkit_log;
 BOOL unrarkitIsAtLeast10_13SDK;
 #endif
-#pragma clang diagnostic pop
 
 static NSBundle *resourcesBundle = nil;
 
@@ -422,7 +419,7 @@ NS_DESIGNATED_INITIALIZER
                    error:(NSError * __autoreleasing *)error
 {
     URKCreateActivity("Iterating File Info");
-    NSAssert(action != nil, @"'action' is a required argument");
+    NSParameterAssert(action);
 
     NSError *innerError = nil;
 
@@ -534,7 +531,7 @@ NS_DESIGNATED_INITIALIZER
                                  forKey:URKProgressInfoKeyFileInfoExtracting];
             
             if ([welf headerContainsErrors:innerError]) {
-                URKLogError("Header contains an error")
+                URKLogError("Header contains an error");
                 result = NO;
                 return;
             }
@@ -561,7 +558,7 @@ NS_DESIGNATED_INITIALIZER
             
             BOOL (^shouldCancelBlock)() = ^BOOL {
                 URKCreateActivity("shouldCancelBlock");
-                URKLogDebug("Progress.isCancelled: %{public}@", progress.isCancelled ? @"YES" : @"NO")
+                URKLogDebug("Progress.isCancelled: %{public}@", progress.isCancelled ? @"YES" : @"NO");
                 return progress.isCancelled;
             };
             RARSetCallback(welf.rarFile, AllowCancellationCallbackProc, (long)shouldCancelBlock);
@@ -656,7 +653,7 @@ NS_DESIGNATED_INITIALIZER
         URKLogDebug("Reading through RAR header looking for files...");
         while ([welf readHeader:&RHCode info:&fileInfo] == URKReadHeaderLoopActionContinueReading) {
             if ([welf headerContainsErrors:innerError]) {
-                URKLogError("Header contains an error")
+                URKLogError("Header contains an error");
                 return;
             }
 
@@ -835,7 +832,7 @@ NS_DESIGNATED_INITIALIZER
             }
             
             if ([welf headerContainsErrors:innerError]) {
-                URKLogError("Header contains an error")
+                URKLogError("Header contains an error");
                 return;
             }
             
@@ -918,7 +915,7 @@ NS_DESIGNATED_INITIALIZER
         
         while ([welf readHeader:&RHCode info:&fileInfo] == URKReadHeaderLoopActionContinueReading) {
             if ([welf headerContainsErrors:innerError]) {
-                URKLogDebug("Header contains error")
+                URKLogDebug("Header contains error");
                 return;
             }
 
@@ -1409,7 +1406,7 @@ int CALLBACK AllowCancellationCallbackProc(UINT msg, long UserData, long P1, lon
                       error:(NSError * __autoreleasing *)error
 {
     URKCreateActivity("-allFileInfo:");
-    NSAssert(action != nil, @"'action' is a required argument");
+    NSParameterAssert(action);
     
     __weak URKArchive *welf = self;
     
@@ -1478,7 +1475,7 @@ int CALLBACK AllowCancellationCallbackProc(UINT msg, long UserData, long P1, lon
 
 - (NSString *)errorNameForErrorCode:(NSInteger)errorCode detail:(NSString * __autoreleasing *)errorDetail
 {
-    NSAssert(errorDetail != NULL, @"errorDetail out parameter not given");
+    NSParameterAssert(errorDetail);
     
     NSString *errorName;
     NSString *detail = @"";
@@ -1586,7 +1583,7 @@ int CALLBACK AllowCancellationCallbackProc(UINT msg, long UserData, long P1, lon
 
 - (BOOL)assignError:(NSError * __autoreleasing *)error code:(NSInteger)errorCode underlyer:(NSError *)underlyingError errorName:(NSString * __autoreleasing *)outErrorName
 {
-    NSAssert(outErrorName, @"An out variable for errorName must be provided");
+    NSParameterAssert(outErrorName);
     
     NSString *errorDetail = nil;
     *outErrorName = [self errorNameForErrorCode:errorCode detail:&errorDetail];
@@ -1658,7 +1655,7 @@ int CALLBACK AllowCancellationCallbackProc(UINT msg, long UserData, long P1, lon
     URKLogDebug("Checking if the file is part of a multi-volume archive...");
     
     if (!volumeURL) {
-        URKLogError("+firstVolumeURL: nil volumeURL passed")
+        URKLogError("+firstVolumeURL: nil volumeURL passed");
     }
     
     NSString *volumePath = volumeURL.path;
@@ -1668,7 +1665,7 @@ int CALLBACK AllowCancellationCallbackProc(UINT msg, long UserData, long P1, lon
                                                                            options:NSRegularExpressionCaseInsensitive
                                                                              error:&regexError];
     if (!regex) {
-        URKLogError("Error constructing filename regex")
+        URKLogError("Error constructing filename regex");
         return nil;
     }
     
@@ -1701,7 +1698,7 @@ int CALLBACK AllowCancellationCallbackProc(UINT msg, long UserData, long P1, lon
                                                             error:&legacyRegexError];
         
         if (!regex) {
-            URKLogError("Error constructing legacy filename regex")
+            URKLogError("Error constructing legacy filename regex");
             return nil;
         }
         
@@ -1730,8 +1727,8 @@ int CALLBACK AllowCancellationCallbackProc(UINT msg, long UserData, long P1, lon
 - (URKReadHeaderLoopAction) readHeader:(int *)returnCode
                                   info:(URKFileInfo *__autoreleasing *)info
 {
-    NSAssert(returnCode != NULL, @"otherReturnCode argument is required");
-    NSAssert(info != NULL, @"info argument is required");
+    NSParameterAssert(returnCode);
+    NSParameterAssert(info);
 
     URKLogDebug("Reading RAR header");
     *returnCode = RARReadHeaderEx(self.rarFile, self.header);
@@ -1770,7 +1767,7 @@ int CALLBACK AllowCancellationCallbackProc(UINT msg, long UserData, long P1, lon
         && [self.lastFilepath isEqualToString:(*info).filename]
         && [self.lastArchivePath isEqualToString:(*info).archiveName])
     {
-        URKLogInfo("Same header returned twice. Presuming archive done being read. Probably a bad CRC")
+        URKLogInfo("Same header returned twice. Presuming archive done being read. Probably a bad CRC");
         result = URKReadHeaderLoopActionStopReading;
     }
 
