@@ -479,6 +479,20 @@ extern NSString *URKErrorDomain;
                              action:(void(^)(NSData *dataChunk, CGFloat percentDecompressed))action;
 
 /**
+ *  Extracts a listed entry in chunks. For non-solid, single-volume archives, the
+ *  saved header offset allows extraction to start without scanning earlier entries.
+ *  Supports progress reporting and cancellation through NSProgress.
+ *
+ *  @param fileInfo The entry to extract
+ *  @param error    Receives the error if extraction fails
+ *  @param action   Receives each data chunk and the fraction decompressed, from 0 to 1
+ *  @return YES if extraction succeeded
+ */
+- (BOOL)extractBufferedDataFromFileInfo:(URKFileInfo *)fileInfo
+                                  error:(NSError **)error
+                                 action:(void(^)(NSData *dataChunk, CGFloat percentDecompressed))action;
+
+/**
  *  YES if archive protected with a password, NO otherwise
  */
 - (BOOL)isPasswordProtected;

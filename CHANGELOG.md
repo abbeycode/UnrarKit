@@ -8,6 +8,7 @@
 * Moved Apple builds, package validation, and tagged releases to CircleCI. CircleCI reports XCTest results and can rerun failed test classes on macOS and iOS.
 * Fixed logging macros in unbraced conditionals and restored compiler warnings after importing the public header.
 * Added a Carthage binary installation check that verifies the architectures and platforms in the packaged XCFramework.
+* Added buffered extraction from a listed `URKFileInfo`. Extracting by file info can now skip the filename scan in non-solid, single-volume archives (PRs #92 and #98).
 * Added Fast, Complete, and Rigorous XCTest plans. CircleCI now runs the full suite with Address Sanitizer, Thread and Undefined Behavior Sanitizers, and Guard Malloc on both platforms. Fixed races in UnRAR error handling and first-time initialization during concurrent archive operations. ([PR #125](https://github.com/abbeycode/UnrarKit/pull/125), [@abbeycode](https://github.com/abbeycode))
 * Fixed a file handle leak after a failed archive open.
 * Opening an archive whose bookmark can no longer be resolved now returns an archive-not-found error.
