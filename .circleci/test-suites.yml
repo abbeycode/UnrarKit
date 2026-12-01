@@ -1,0 +1,12 @@
+---
+name: macOS
+discover: Scripts/ci-testsuite.sh discover macOS
+run: Scripts/ci-testsuite.sh run macOS "<< outputs.junit >>"
+options:
+  store-test-results: true
+---
+name: iOS
+discover: Scripts/ci-testsuite.sh discover iOS
+run: Scripts/ci-testsuite.sh run iOS "<< outputs.junit >>"
+options:
+  store-test-results: true
