@@ -479,17 +479,14 @@ extern NSString *URKErrorDomain;
                              action:(void(^)(NSData *dataChunk, CGFloat percentDecompressed))action;
 
 /**
- *  Unarchive a single file from the archive into memory. Supports NSProgress for progress reporting, which also
- *  allows cancellation in the middle of extraction
+ *  Extracts a listed entry in chunks. For non-solid, single-volume archives, the
+ *  saved header offset allows extraction to start without scanning earlier entries.
+ *  Supports progress reporting and cancellation through NSProgress.
  *
- *  @param fileInfo   An URKFileInfo instance within the archive to be expanded
- *  @param error      Contains an NSError object when there was an error reading the archive
- *  @param action     The block to run for each chunk of data, each of size <= bufferSize
- *
- *       - *dataChunk*           The data read from the archived file. Read bytes and length to write the data
- *       - *percentDecompressed* The percentage of the file that has been decompressed
- *
- *  @return YES if all data was read successfully, NO if an error was encountered
+ *  @param fileInfo The entry to extract
+ *  @param error    Receives the error if extraction fails
+ *  @param action   Receives each data chunk and the fraction decompressed, from 0 to 1
+ *  @return YES if extraction succeeded
  */
 - (BOOL)extractBufferedDataFromFileInfo:(URKFileInfo *)fileInfo
                                   error:(NSError **)error

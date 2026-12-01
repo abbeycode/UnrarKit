@@ -8,6 +8,7 @@
 * Moved Apple builds, package validation, and tagged releases to CircleCI. CircleCI reports XCTest results and can rerun failed test classes on macOS and iOS.
 * Fixed logging macros in unbraced conditionals and restored compiler warnings after importing the public header.
 * Added a Carthage binary installation check that verifies the architectures and platforms in the packaged XCFramework.
+* Added buffered extraction from a listed `URKFileInfo`. Extracting by file info can now skip the filename scan in non-solid, single-volume archives (PRs #92 and #98).
 * Fixed a file handle leak after a failed archive open.
 * Opening an archive whose bookmark can no longer be resolved now returns an archive-not-found error.
 * `uncompressedSize` now returns zero for a valid empty archive.

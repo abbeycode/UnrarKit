@@ -5,8 +5,8 @@
 //
 
 #import "URKArchive.h"
-#import "URKFileInfo.h"
 #import "URKFileInfo-Private.h"
+#import "../Libraries/URKFileHeader.hpp"
 #import "UnrarKitMacros.h"
 #import "NSString+UnrarKit.h"
 
@@ -44,8 +44,6 @@ NS_DESIGNATED_INITIALIZER
 @property (assign) HANDLE rarFile;
 @property (assign) struct RARHeaderDataEx *header;
 @property (assign) struct RAROpenArchiveDataEx *flags;
-
-@property (nonatomic, readonly) Archive *rarFileArchiveData;
 
 @property (strong) NSData *fileBookmark;
 
@@ -614,105 +612,31 @@ NS_DESIGNATED_INITIALIZER
 - (NSData *)extractData:(URKFileInfo *)fileInfo
                   error:(NSError * __autoreleasing *)error
 {
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wdeprecated-declarations"
-    return [self extractDataFromFileInfo:fileInfo progress:nil error:error];
-#pragma clang diagnostic pop
+    return [self extractDataFromFile:fileInfo.filename usingFileInfo:fileInfo progress:nil error:error];
 }
 
 - (NSData *)extractData:(URKFileInfo *)fileInfo
                progress:(void (^)(CGFloat percentDecompressed))progressBlock
                   error:(NSError * __autoreleasing *)error
 {
-    return [self extractDataFromFileInfo:fileInfo progress:progressBlock error:error];
+    return [self extractDataFromFile:fileInfo.filename usingFileInfo:fileInfo progress:progressBlock error:error];
 }
 
 - (NSData *)extractDataFromFile:(NSString *)filePath
                           error:(NSError * __autoreleasing *)error
 {
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wdeprecated-declarations"
-    return [self extractDataFromFile:filePath progress:nil error:error];
-#pragma clang diagnostic pop
+    return [self extractDataFromFile:filePath usingFileInfo:nil progress:nil error:error];
 }
-
-- (NSData *)extractDataFromFileInfo:(URKFileInfo *)fileInfo
-                           progress:(void (^)(CGFloat percentDecompressed))progressBlock
-                              error:(NSError * __autoreleasing *)error
-{
-    URKCreateActivity("Extracting Data from File");
-
-    NSProgress *progress = [self beginProgressOperation:0];
-
-    __block NSData *result = nil;
-    __weak URKArchive *welf = self;
-
-    BOOL success = [self performActionWithArchiveOpen:^(NSError **innerError) {
-        URKCreateActivity("Performing Extraction");
-
-        int PFCode = 0;
-        URKFileInfo *targetFile = [welf seekToFile:fileInfo error:innerError];
-        NSMutableData *fileData = [NSMutableData dataWithCapacity:(NSUInteger)targetFile.uncompressedSize];
-        
-        CGFloat totalBytes = targetFile.uncompressedSize;
-        progress.totalUnitCount = totalBytes;
-        __block long long bytesRead = 0;
-
-        if (progressBlock) {
-            progressBlock(0.0);
-        }
-
-        BOOL (^bufferedReadBlock)(NSData*) = ^BOOL(NSData *dataChunk) {
-            URKLogDebug("Appending buffered data (%lu bytes)", (unsigned long)dataChunk.length);
-            [fileData appendData:dataChunk];
-            progress.completedUnitCount += dataChunk.length;
-
-            bytesRead += dataChunk.length;
-
-            if (progressBlock) {
-                progressBlock(bytesRead / totalBytes);
-            }
-
-            if (progress.isCancelled) {
-                URKLogInfo("Cancellation initiated");
-                return NO;
-            }
-
-            return YES;
-        };
-        RARSetCallback(welf.rarFile, BufferedReadCallbackProc, (long)bufferedReadBlock);
-
-        URKLogInfo("Processing file...");
-        PFCode = RARProcessFile(welf.rarFile, RAR_TEST, NULL, NULL);
-
-        RARSetCallback(welf.rarFile, NULL, NULL);
-
-        if (progress.isCancelled) {
-            NSString *errorName = nil;
-            [welf assignError:innerError code:URKErrorCodeUserCancelled errorName:&errorName];
-            URKLogInfo("Returning nil data from extraction due to user cancellation: %{public}@", errorName);
-            return;
-        }
-
-        if (![welf didReturnSuccessfully:PFCode]) {
-            NSString *errorName = nil;
-            [welf assignError:innerError code:(NSInteger)PFCode errorName:&errorName];
-            URKLogError("Error extracting file data: %{public}@ (%d)", errorName, PFCode);
-            return;
-        }
-
-        result = [NSData dataWithData:fileData];
-    } inMode:RAR_OM_EXTRACT error:error];
-
-    if (!success) {
-        return nil;
-    }
-
-    return result;
-}
-
 
 - (NSData *)extractDataFromFile:(NSString *)filePath
+                       progress:(void (^)(CGFloat percentDecompressed))progressBlock
+                          error:(NSError * __autoreleasing *)error
+{
+    return [self extractDataFromFile:filePath usingFileInfo:nil progress:progressBlock error:error];
+}
+
+- (NSData *)extractDataFromFile:(NSString *)filePath
+                  usingFileInfo:(URKFileInfo *)listedFile
                        progress:(void (^)(CGFloat percentDecompressed))progressBlock
                           error:(NSError * __autoreleasing *)error
 {
@@ -726,35 +650,8 @@ NS_DESIGNATED_INITIALIZER
     BOOL success = [self performActionWithArchiveOpen:^(NSError **innerError) {
         URKCreateActivity("Performing Extraction");
 
-        int RHCode = 0, PFCode = 0;
-        URKFileInfo *fileInfo;
-
-        URKLogDebug("Reading through RAR header looking for files...");
-        while ([welf readHeader:&RHCode info:&fileInfo] == URKReadHeaderLoopActionContinueReading) {
-            if ([welf headerContainsErrors:innerError]) {
-                URKLogError("Header contains an error");
-                return;
-            }
-
-            if ([fileInfo.filename isEqualToString:filePath]) {
-                URKLogDebug("Extracting %{public}@", fileInfo.filename);
-                break;
-            }
-            else {
-                URKLogDebug("Skipping %{public}@", fileInfo.filename);
-                if ((PFCode = RARProcessFileW(welf.rarFile, RAR_SKIP, NULL, NULL)) != 0) {
-                    NSString *errorName = nil;
-                    [welf assignError:innerError code:(NSInteger)PFCode errorName:&errorName];
-                    URKLogError("Error skipping file: %{public}@ (%d)", errorName, PFCode);
-                    return;
-                }
-            }
-        }
-
-        if (RHCode != ERAR_SUCCESS) {
-            NSString *errorName = nil;
-            [welf assignError:innerError code:RHCode errorName:&errorName];
-            URKLogError("Error reading file header: %{public}@ (%d)", errorName, RHCode);
+        URKFileInfo *fileInfo = [welf locateFileAtPath:filePath usingFileInfo:listedFile error:innerError];
+        if (!fileInfo) {
             return;
         }
 
@@ -795,7 +692,7 @@ NS_DESIGNATED_INITIALIZER
         RARSetCallback(welf.rarFile, BufferedReadCallbackProc, (long)bufferedReadBlock);
 
         URKLogInfo("Processing file...");
-        PFCode = RARProcessFile(welf.rarFile, RAR_TEST, NULL, NULL);
+        int PFCode = RARProcessFile(welf.rarFile, RAR_TEST, NULL, NULL);
         
         RARSetCallback(welf.rarFile, NULL, NULL);
         
@@ -972,87 +869,88 @@ NS_DESIGNATED_INITIALIZER
     return success;
 }
 
-- (BOOL)readBufferChunkByChunk:(URKFileInfo *)fileInfo
-                    innerError:(NSError * __autoreleasing *)innerError
-                        action:(void(^)(NSData *dataChunk, CGFloat percentDecompressed))action
-{
-    int PFCode = 0;
-    long long totalBytes = fileInfo.uncompressedSize;
-    NSProgress *progress = [self beginProgressOperation:0];
-    progress.totalUnitCount = totalBytes;
-
-    // Empty file, or a directory
-    if (totalBytes == 0) {
-        URKLogInfo("File is empty or a directory");
-        return NO;
-    }
-
-    __block long long bytesRead = 0;
-
-    // Repeating the argument instead of using positional specifiers, because they don't work with the {} formatters
-    URKLogDebug("Uncompressed size: %{iec-bytes}lld (%lld bytes) in file", totalBytes, totalBytes);
-
-    BOOL (^bufferedReadBlock)(NSData*) = ^BOOL(NSData *dataChunk) {
-        if (progress.isCancelled) {
-            URKLogInfo("Buffered data read cancelled");
-            return NO;
-        }
-
-        bytesRead += dataChunk.length;
-        progress.completedUnitCount += dataChunk.length;
-
-        double progressPercent = bytesRead / static_cast<double>(totalBytes);
-        URKLogDebug("Read data chunk of size %lu (%.3f%% complete). Calling handler...", (unsigned long)dataChunk.length, progressPercent * 100);
-        action(dataChunk, progressPercent);
-        return YES;
-    };
-    RARSetCallback(self.rarFile, BufferedReadCallbackProc, (long)bufferedReadBlock);
-
-    URKLogDebug("Processing file...");
-    PFCode = RARProcessFile(self.rarFile, RAR_TEST, NULL, NULL);
-
-    RARSetCallback(self.rarFile, NULL, NULL);
-
-    if (progress.isCancelled) {
-        NSString *errorName = nil;
-        [self assignError:innerError code:URKErrorCodeUserCancelled errorName:&errorName];
-        URKLogError("Buffered data extraction has been cancelled: %{public}@", errorName);
-        return NO;
-    }
-
-    if (![self didReturnSuccessfully:PFCode]) {
-        NSString *errorName = nil;
-        [self assignError:innerError code:(NSInteger)PFCode errorName:&errorName];
-        URKLogError("Error processing file: %{public}@ (%d)", errorName, PFCode);
-        return NO;
-    }
-
-    return YES;
-}
-
 - (BOOL)extractBufferedDataFromFile:(NSString *)filePath
                               error:(NSError * __autoreleasing *)error
                              action:(void(^)(NSData *dataChunk, CGFloat percentDecompressed))action
 {
-    URKCreateActivity("Extracting Buffered Data (by file path)");
+    return [self extractBufferedDataFromFile:filePath usingFileInfo:nil error:error action:action];
+}
+
+- (BOOL)extractBufferedDataFromFileInfo:(URKFileInfo *)fileInfo
+                                  error:(NSError * __autoreleasing *)error
+                                 action:(void(^)(NSData *dataChunk, CGFloat percentDecompressed))action
+{
+    return [self extractBufferedDataFromFile:fileInfo.filename usingFileInfo:fileInfo error:error action:action];
+}
+
+- (BOOL)extractBufferedDataFromFile:(NSString *)filePath
+                      usingFileInfo:(URKFileInfo *)listedFile
+                              error:(NSError * __autoreleasing *)error
+                             action:(void(^)(NSData *dataChunk, CGFloat percentDecompressed))action
+{
+    URKCreateActivity("Extracting Buffered Data");
 
     NSError *actionError = nil;
+
+    NSProgress *progress = [self beginProgressOperation:0];
 
     __weak URKArchive *welf = self;
 
     BOOL success = [self performActionWithArchiveOpen:^(NSError **innerError) {
         URKCreateActivity("Performing action");
-        URKFileInfo *fileInfo;
-        NSError *seekError = nil;
-        if (![welf locateFileInfoByFilePath:filePath fileInfo:&fileInfo error:&seekError]) {
-            URKLogError("Error seeking file %{public}@\nerror:%{public}@", filePath, seekError);
-            
-            if (innerError) {
-                *innerError = seekError;
-            }
+
+        URKFileInfo *fileInfo = [welf locateFileAtPath:filePath usingFileInfo:listedFile error:innerError];
+        if (!fileInfo) {
+            return;
         }
 
-        [welf readBufferChunkByChunk:fileInfo innerError:innerError action:action];
+        long long totalBytes = fileInfo.uncompressedSize;
+        progress.totalUnitCount = totalBytes;
+
+        // Empty file, or a directory
+        if (totalBytes == 0) {
+            URKLogInfo("File is empty or a directory");
+            return;
+        }
+
+        __block long long bytesRead = 0;
+
+        // Repeating the argument instead of using positional specifiers, because they don't work with the {} formatters
+        URKLogDebug("Uncompressed size: %{iec-bytes}lld (%lld bytes) in file", totalBytes, totalBytes);
+
+        BOOL (^bufferedReadBlock)(NSData*) = ^BOOL(NSData *dataChunk) {
+            if (progress.isCancelled) {
+                URKLogInfo("Buffered data read cancelled");
+                return NO;
+            }
+
+            bytesRead += dataChunk.length;
+            progress.completedUnitCount += dataChunk.length;
+
+            double progressPercent = bytesRead / static_cast<double>(totalBytes);
+            URKLogDebug("Read data chunk of size %lu (%.3f%% complete). Calling handler...", (unsigned long)dataChunk.length, progressPercent * 100);
+            action(dataChunk, progressPercent);
+            return YES;
+        };
+        RARSetCallback(welf.rarFile, BufferedReadCallbackProc, (long)bufferedReadBlock);
+
+        URKLogDebug("Processing file...");
+        int PFCode = RARProcessFile(welf.rarFile, RAR_TEST, NULL, NULL);
+
+        RARSetCallback(welf.rarFile, NULL, NULL);
+
+        if (progress.isCancelled) {
+            NSString *errorName = nil;
+            [welf assignError:innerError code:URKErrorCodeUserCancelled errorName:&errorName];
+            URKLogError("Buffered data extraction has been cancelled: %{public}@", errorName);
+            return;
+        }
+
+        if (![welf didReturnSuccessfully:PFCode]) {
+            NSString *errorName = nil;
+            [welf assignError:innerError code:(NSInteger)PFCode errorName:&errorName];
+            URKLogError("Error processing file: %{public}@ (%d)", errorName, PFCode);
+        }
     } inMode:RAR_OM_EXTRACT error:&actionError];
 
     if (error) {
@@ -1060,34 +958,6 @@ NS_DESIGNATED_INITIALIZER
 
         if (actionError) {
             URKLogError("Error reading buffered data from file\nfilePath: %{public}@\nerror: %{public}@", filePath, actionError);
-        }
-    }
-
-    return success && !actionError;
-}
-
-- (BOOL)extractBufferedDataFromFileInfo:(URKFileInfo *)fileInfo
-                                  error:(NSError * __autoreleasing *)error
-                                 action:(void(^)(NSData *dataChunk, CGFloat percentDecompressed))action
-{
-    URKCreateActivity("Extracting Buffered Data");
-
-    NSError *actionError = nil;
-
-    __weak URKArchive *welf = self;
-
-    BOOL success = [self performActionWithArchiveOpen:^(NSError **innerError) {
-        URKCreateActivity("Performing action");
-
-        URKFileInfo *targetFile = [welf seekToFile:fileInfo error:innerError];
-        [welf readBufferChunkByChunk:targetFile innerError:innerError action:action];
-    } inMode:RAR_OM_EXTRACT error:&actionError];
-
-    if (error) {
-        *error = actionError;
-
-        if (actionError) {
-            URKLogError("Error reading buffered data from file\nfilePath: %{public}@\nerror: %{public}@", fileInfo.filename, actionError);
         }
     }
 
@@ -1494,65 +1364,46 @@ int CALLBACK AllowCancellationCallbackProc(UINT msg, long UserData, long P1, lon
     return YES;
 }
 
-- (BOOL)locateFileInfoByFilePath:(NSString *)filePath
-                        fileInfo:(URKFileInfo * __autoreleasing *)fileInfo
-                           error:(NSError * __autoreleasing *)error
+- (URKFileInfo *)locateFileAtPath:(NSString *)filePath
+                    usingFileInfo:(URKFileInfo *)listedFile
+                            error:(NSError * __autoreleasing *)error
 {
-    int RHCode = 0, PFCode = 0;
-    __weak URKArchive *welf = self;
-
-    URKLogInfo("Looping through files, looking for %{public}@...", filePath);
-    while ([welf readHeader:&RHCode info:fileInfo] == URKReadHeaderLoopActionContinueReading) {
-        if ([welf headerContainsErrors:error]) {
-            URKLogDebug("Header contains an error");
-            return NO;
-        }
-    
-        if ([(*fileInfo).filename isEqualToString:filePath]) {
-            URKLogDebug("Found desired file");
-            break;
-        }
-        else {
-            URKLogDebug("Skipping file...");
-            PFCode = RARProcessFile(welf.rarFile, RAR_SKIP, NULL, NULL);
-            if (![welf didReturnSuccessfully:PFCode]) {
-                NSString *errorName = nil;
-                [welf assignError:error code:(NSInteger)PFCode errorName:&errorName];
-                URKLogError("Failed to skip file: %{public}@ (%d)", errorName, PFCode);
-                return NO;
+    // Solid entries need the preceding dictionary. Volume offsets are relative to each part.
+    if (listedFile.headerOffset > 0 && !(self.flags->Flags & (ROADF_SOLID | ROADF_VOLUME))
+        && [self.filename isEqualToString:listedFile.archiveName]) {
+        if (URKReadFileHeaderAtOffset(self.rarFile, listedFile.headerOffset, self.header)) {
+            URKFileInfo *actual = [URKFileInfo fileInfo:self.header headerOffset:listedFile.headerOffset];
+            if ([actual.filename isEqualToString:filePath]) {
+                return [self headerContainsErrors:error] ? nil : actual;
             }
         }
-    }
 
-    if (![welf didReturnSuccessfully:RHCode]) {
-        NSString *errorName = nil;
-        [welf assignError:error code:RHCode errorName:&errorName];
-        URKLogError("Header read yielded error: %{public}@ (%d)", errorName, RHCode);
-        return NO;
-    }
-
-    return YES;
-}
-
-- (URKFileInfo *) seekToFile:(URKFileInfo*)fileInfo error:(NSError *__autoreleasing *)error {
-    __weak URKArchive *welf = self;
-    Archive *archive = welf.rarFileArchiveData;
-    
-    if (archive->CurBlockPos != fileInfo.headerOffset) {
-        // Ask unrar seek to the closest offset of entry's header record
-        archive->Seek(fileInfo.headerOffset, SEEK_SET);
-        int returnCode = RARReadHeaderEx(self.rarFile, self.header);
-        
-        if (returnCode == ERAR_SUCCESS || returnCode == ERAR_END_ARCHIVE) {
-            return fileInfo;
+        // The archive may have changed since listing. Restart the name lookup on a fresh handle.
+        [self closeFile];
+        if (![self _unrarOpenFile:self.filename inMode:RAR_OM_EXTRACT withPassword:self.password error:error]) {
+            return nil;
         }
     }
-    
-    // If the shortcut above didn't work, fall back to searching through the header
-    URKFileInfo *targetFile;
-    [welf locateFileInfoByFilePath:fileInfo.filename fileInfo:&targetFile error:error];
-    
-    return targetFile;
+
+    int code = ERAR_SUCCESS;
+    URKFileInfo *entry;
+    while ([self readHeader:&code info:&entry] == URKReadHeaderLoopActionContinueReading) {
+        if ([self headerContainsErrors:error]) {
+            return nil;
+        }
+        if ([entry.filename isEqualToString:filePath]) {
+            return entry;
+        }
+        code = RARProcessFile(self.rarFile, RAR_SKIP, NULL, NULL);
+        if (![self didReturnSuccessfully:code]) {
+            break;
+        }
+    }
+
+    NSString *errorName = nil;
+    [self assignError:error code:code == ERAR_SUCCESS ? ERAR_END_ARCHIVE : code errorName:&errorName];
+    URKLogDebug("Could not locate %{public}@: %{public}@", filePath, errorName);
+    return nil;
 }
 
 - (BOOL) iterateAllFileInfo:(void(^)(URKFileInfo *fileInfo, BOOL *stop))action
@@ -1884,11 +1735,10 @@ int CALLBACK AllowCancellationCallbackProc(UINT msg, long UserData, long P1, lon
     NSParameterAssert(info);
 
     URKLogDebug("Reading RAR header");
-    Archive *archive = self.rarFileArchiveData;
     *returnCode = RARReadHeaderEx(self.rarFile, self.header);
     URKLogDebug("Reading file info from RAR header");
-    *info = [URKFileInfo fileInfo:self.header
-                     headerOffset:archive->CurBlockPos];
+    int64_t offset = *returnCode == ERAR_SUCCESS ? URKCurrentFileHeaderOffset(self.rarFile) : -1;
+    *info = [URKFileInfo fileInfo:self.header headerOffset:offset];
     URKLogDebug("RARReadHeaderEx returned %d", *returnCode);
 
     URKReadHeaderLoopAction result;
@@ -1944,18 +1794,6 @@ int CALLBACK AllowCancellationCallbackProc(UINT msg, long UserData, long P1, lon
 
 - (BOOL)hasBadCRC:(int)returnCode {
     return returnCode == ERAR_BAD_DATA && !self.ignoreCRCMismatches;
-}
-
-- (Archive *)rarFileArchiveData {
-    // Since the unrar `DataSet` struct is private, but
-    // we only need the `Archive` chunk from it, recreate a portion
-    // of the struct and use that to access the address of the archive chunk
-    struct DataSetTemplate {
-        CommandData Cmd;
-        Archive Arc;
-    };
-
-    return (Archive *)&((DataSetTemplate *)self.rarFile)->Arc;
 }
 
 @end

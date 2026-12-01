@@ -3,7 +3,7 @@
 //  UnrarKit
 //
 
-#import "URKFileInfo.h"
+#import "URKFileInfo-Private.h"
 #import "UnrarKitMacros.h"
 
 #import "NSString+UnrarKit.h"
@@ -19,7 +19,11 @@
 
 #pragma mark - Initialization
 
-+ (instancetype) fileInfo:(struct RARHeaderDataEx *)fileHeader
++ (instancetype)fileInfo:(struct RARHeaderDataEx *)fileHeader {
+    return [self fileInfo:fileHeader headerOffset:-1];
+}
+
++ (instancetype)fileInfo:(struct RARHeaderDataEx *)fileHeader
              headerOffset:(int64_t)headerOffset
 {
     return [[URKFileInfo alloc] initWithFileHeader:fileHeader headerOffset:headerOffset];
@@ -87,13 +91,6 @@
     components.second = second;
     
     return [[NSCalendar currentCalendar] dateFromComponents:components];
-}
-
-- (int64_t)getHeaderOffset {
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wdirect-ivar-access"
-    return _headerOffset;
-#pragma clang diagnostic pop
 }
 
 @end
