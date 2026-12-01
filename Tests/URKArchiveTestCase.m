@@ -165,15 +165,15 @@ static NSURL *originalLargeArchiveURL;
 }
 
 - (NSURL *)randomTextFileOfLength:(NSUInteger)numberOfCharacters {
-    NSString *letters = @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 .,?!\n";
-    NSUInteger letterCount = letters.length;
-    
-    NSMutableString *randomString = [NSMutableString stringWithCapacity:numberOfCharacters];
-    
+    // Guard Malloc makes a formatted string allocation per character prohibitively expensive.
+    static const char letters[] = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 .,?!\n";
+    NSMutableData *characters = [NSMutableData dataWithLength:numberOfCharacters];
+    uint8_t *bytes = characters.mutableBytes;
+    arc4random_buf(bytes, numberOfCharacters);
     for (NSUInteger i = 0; i < numberOfCharacters; i++) {
-        uint32_t charIndex = arc4random_uniform((uint32_t)letterCount);
-        [randomString appendFormat:@"%C", [letters characterAtIndex:charIndex]];
+        bytes[i] = letters[bytes[i] % (sizeof(letters) - 1)];
     }
+    NSString *randomString = [[NSString alloc] initWithData:characters encoding:NSASCIIStringEncoding];
     
     NSURL *resultURL = [self.tempDirectory URLByAppendingPathComponent:
                         [NSString stringWithFormat:@"%@.txt", [[NSProcessInfo processInfo] globallyUniqueString]]];

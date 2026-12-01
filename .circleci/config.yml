@@ -30,6 +30,12 @@ workflows:
       - test-iOS:
           name: Test - iOS
           filters: *branches-and-release-tags
+      - test-rigorous:
+          name: Rigorous - << matrix.platform >>
+          matrix:
+            parameters:
+              platform: [macOS, iOS]
+          filters: *branches-and-release-tags
       - test-ExampleApp:
           name: Test - Example App
           filters: *branches-and-release-tags
@@ -41,12 +47,14 @@ workflows:
             - Test - Mac
             - Test - iOS
             - Test - Example App
+            - test-rigorous
       - validate-SwiftPM:
           filters: *branches-and-release-tags
           requires:
             - Test - Mac
             - Test - iOS
             - Test - Example App
+            - test-rigorous
 
       - publish-github:
           requires:
@@ -80,6 +88,21 @@ jobs:
       - checkout
       - run-test-suite:
           suite: iOS
+
+  test-rigorous:
+    executor: my-xcode
+    parameters:
+      platform:
+        type: string
+    steps:
+      - checkout
+      # Reuse the instrumented builds and report each configuration as its own suite.
+      - run-test-suite:
+          suite: << parameters.platform >>-ASan
+      - run-test-suite:
+          suite: << parameters.platform >>-TSan-UBSan
+      - run-test-suite:
+          suite: << parameters.platform >>-GuardMalloc
 
   test-ExampleApp:
     executor: my-xcode

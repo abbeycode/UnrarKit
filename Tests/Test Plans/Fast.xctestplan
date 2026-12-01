@@ -1,0 +1,47 @@
+{
+  "configurations" : [
+    {
+      "id" : "9EC10E8B-CFB9-4B46-BB50-A02CFE539832",
+      "name" : "Standard",
+      "options" : {}
+    }
+  ],
+  "defaultOptions" : {
+    "language" : "en",
+    "region" : "US",
+    "targetForVariableExpansion" : {
+      "containerPath" : "container:UnrarKit.xcodeproj",
+      "identifier" : "96EA535A1B3CB04300F79DC6",
+      "name" : "UnrarKit"
+    }
+  },
+  "testTargets" : [
+    {
+      "skippedTests" : [
+        "ExtractBufferedDataTests/testExtractBufferedData_VeryLarge",
+        "PerformOnDataTests/testPerformOnData_FileDeleted",
+        "PerformOnDataTests/testPerformOnData_FileMoved",
+        "PerformOnDataTests/testPerformOnData_FileMovedBeforeBegin",
+        "ProgressReportingTests/testProgressCancellation_ExtractBufferedData",
+        "ProgressReportingTests/testProgressCancellation_ExtractData",
+        "ProgressReportingTests/testProgressCancellation_ExtractFiles_MiddleOfFile",
+        "ProgressReportingTests/testProgressReporting_ExtractBufferedData",
+        "ProgressReportingTests/testProgressReporting_ExtractData",
+        "URKArchiveTests/testFileDescriptorUsage",
+        "URKArchiveTests/testFileURL",
+        "URKArchiveTests/testFilename",
+        "URKArchiveTests/testMultiThreading",
+        "URKArchiveTests/testMultiThreading_SingleArchiveObject",
+        "URKArchiveTests/testMultiThreading_SingleFile",
+        "URKArchiveTests/testPathIsARAR_FileHandleLeaks",
+        "URKArchiveTests/testurlIsARAR_FileHandleLeaks"
+      ],
+      "target" : {
+        "containerPath" : "container:UnrarKit.xcodeproj",
+        "identifier" : "964C8ABA18D28EE000AD7321",
+        "name" : "UnrarKit Tests"
+      }
+    }
+  ],
+  "version" : 1
+}

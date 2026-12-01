@@ -356,6 +356,9 @@
 		338A7C66E4E24135B00519EF /* UnRAR-Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = "UnRAR-Release.xcconfig"; sourceTree = "<group>"; };
 		6062BAC2603B4241A2FE2579 /* Tests-Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = "Tests-Release.xcconfig"; sourceTree = "<group>"; };
 		2B8BC090FDE24FAAA12E227C /* Framework-Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = "Framework-Release.xcconfig"; sourceTree = "<group>"; };
+		8917A21C08244779BFFF940D /* Complete.xctestplan */ = {isa = PBXFileReference; lastKnownFileType = text; path = Complete.xctestplan; sourceTree = "<group>"; };
+		102375E60E354F0DB93B338F /* Fast.xctestplan */ = {isa = PBXFileReference; lastKnownFileType = text; path = Fast.xctestplan; sourceTree = "<group>"; };
+		A4F2DF6C49454643BE3DA111 /* Rigorous.xctestplan */ = {isa = PBXFileReference; lastKnownFileType = text; path = Rigorous.xctestplan; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -462,6 +465,7 @@
 		964C8AC218D28EE000AD7321 /* Tests */ = {
 			isa = PBXGroup;
 			children = (
+				0816A531446446EEA966B009 /* Test Plans */,
 				964C8AD018D28F1600AD7321 /* Test Data */,
 				964547D01B384F7D00202B28 /* URKArchiveTestCase.h */,
 				964547D11B384F7D00202B28 /* URKArchiveTestCase.m */,
@@ -676,6 +680,16 @@
 				2B8BC090FDE24FAAA12E227C /* Framework-Release.xcconfig */,
 			);
 			path = Config;
+			sourceTree = "<group>";
+		};
+		0816A531446446EEA966B009 /* Test Plans */ = {
+			isa = PBXGroup;
+			children = (
+				8917A21C08244779BFFF940D /* Complete.xctestplan */,
+				102375E60E354F0DB93B338F /* Fast.xctestplan */,
+				A4F2DF6C49454643BE3DA111 /* Rigorous.xctestplan */,
+			);
+			path = "Test Plans";
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
