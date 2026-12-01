@@ -1334,8 +1334,6 @@ int CALLBACK AllowCancellationCallbackProc(UINT msg, long UserData, long P1, lon
 
     URKLogDebug("Zeroing out fields...");
     
-    ErrHandler.Clean();
-
     self.header = new RARHeaderDataEx;
     bzero(self.header, sizeof(RARHeaderDataEx));
 	self.flags = new RAROpenArchiveDataEx;

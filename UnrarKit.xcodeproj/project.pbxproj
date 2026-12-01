@@ -142,6 +142,7 @@
 		96EA537E1B3CB2C700F79DC6 /* URKFileInfo.m in Sources */ = {isa = PBXBuildFile; fileRef = F3FCD46A1A3262E5003612BF /* URKFileInfo.m */; };
 		96EA53961B3CB2C700F79DC6 /* NSString+UnrarKit.mm in Sources */ = {isa = PBXBuildFile; fileRef = 96DBF7F81A3F72800033B759 /* NSString+UnrarKit.mm */; };
 		96EA53AC1B3CB2C700F79DC6 /* URKArchive.mm in Sources */ = {isa = PBXBuildFile; fileRef = 489CFA0F128B5169005DCC2A /* URKArchive.mm */; };
+		91E1DEFF7131479D82FB9729 /* URKThreadErrorHandler.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 80F80FD8B63441E8B2364321 /* URKThreadErrorHandler.cpp */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -359,6 +360,7 @@
 		8917A21C08244779BFFF940D /* Complete.xctestplan */ = {isa = PBXFileReference; lastKnownFileType = text; path = Complete.xctestplan; sourceTree = "<group>"; };
 		102375E60E354F0DB93B338F /* Fast.xctestplan */ = {isa = PBXFileReference; lastKnownFileType = text; path = Fast.xctestplan; sourceTree = "<group>"; };
 		A4F2DF6C49454643BE3DA111 /* Rigorous.xctestplan */ = {isa = PBXFileReference; lastKnownFileType = text; path = Rigorous.xctestplan; sourceTree = "<group>"; };
+		80F80FD8B63441E8B2364321 /* URKThreadErrorHandler.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = URKThreadErrorHandler.cpp; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -502,6 +504,7 @@
 		96853F0418DB722E00B5651B /* Libraries */ = {
 			isa = PBXGroup;
 			children = (
+				80F80FD8B63441E8B2364321 /* URKThreadErrorHandler.cpp */,
 				96853F0518DB722E00B5651B /* unrar */,
 			);
 			path = Libraries;
@@ -936,6 +939,7 @@
 				7AC29A631F83C0E200DA4DE6 /* strfn.cpp in Sources */,
 				7AC29A641F83C0F000DA4DE6 /* pathfn.cpp in Sources */,
 				7AC29A651F83C10200DA4DE6 /* smallfn.cpp in Sources */,
+				91E1DEFF7131479D82FB9729 /* URKThreadErrorHandler.cpp in Sources */,
 				7AC29A661F83C11400DA4DE6 /* global.cpp in Sources */,
 				7AC29A671F83C12200DA4DE6 /* file.cpp in Sources */,
 				7AC29A681F83C12D00DA4DE6 /* filefn.cpp in Sources */,
@@ -1189,6 +1193,7 @@
 				GCC_DYNAMIC_NO_PIC = NO;
 				GCC_PREPROCESSOR_DEFINITIONS = (
 					"DEBUG=1",
+					"ErrHandler=(*URKThreadErrorHandler())",
 					"$(inherited)",
 				);
 				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;

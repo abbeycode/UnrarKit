@@ -26,9 +26,12 @@ let package = Package(
         .target(
             name: "CUnrar",
             path: "Libraries",
-            sources: unrarSources,
+            sources: unrarSources + ["URKThreadErrorHandler.cpp"],
             publicHeadersPath: ".",
-            cxxSettings: unrarSettings + [.disableWarning("everything")]
+            cxxSettings: unrarSettings + [
+                .define("ErrHandler", to: "(*URKThreadErrorHandler())"),
+                .disableWarning("everything")
+            ]
         ),
         // Sources/UnrarKit links to the Xcode framework's sources and resources.
         .target(
