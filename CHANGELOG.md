@@ -1,6 +1,6 @@
 # UnrarKit CHANGELOG
 
-## 2.11
+## 2.11.0
 
 * Added Swift Package Manager support for iOS and macOS (Issue #89), inspired by [@xiaotianhu's fork](https://github.com/xiaotianhu/UnrarKit)
 * Raised the minimum deployment targets to macOS 12.0 and iOS 15.0 for both CocoaPods and Carthage.
