@@ -422,7 +422,7 @@ NS_DESIGNATED_INITIALIZER
                    error:(NSError * __autoreleasing *)error
 {
     URKCreateActivity("Iterating File Info");
-    NSAssert(action != nil, @"'action' is a required argument");
+    NSParameterAssert(action);
 
     NSError *innerError = nil;
 
@@ -1409,7 +1409,7 @@ int CALLBACK AllowCancellationCallbackProc(UINT msg, long UserData, long P1, lon
                       error:(NSError * __autoreleasing *)error
 {
     URKCreateActivity("-allFileInfo:");
-    NSAssert(action != nil, @"'action' is a required argument");
+    NSParameterAssert(action);
     
     __weak URKArchive *welf = self;
     
@@ -1478,7 +1478,7 @@ int CALLBACK AllowCancellationCallbackProc(UINT msg, long UserData, long P1, lon
 
 - (NSString *)errorNameForErrorCode:(NSInteger)errorCode detail:(NSString * __autoreleasing *)errorDetail
 {
-    NSAssert(errorDetail != NULL, @"errorDetail out parameter not given");
+    NSParameterAssert(errorDetail);
     
     NSString *errorName;
     NSString *detail = @"";
@@ -1586,7 +1586,7 @@ int CALLBACK AllowCancellationCallbackProc(UINT msg, long UserData, long P1, lon
 
 - (BOOL)assignError:(NSError * __autoreleasing *)error code:(NSInteger)errorCode underlyer:(NSError *)underlyingError errorName:(NSString * __autoreleasing *)outErrorName
 {
-    NSAssert(outErrorName, @"An out variable for errorName must be provided");
+    NSParameterAssert(outErrorName);
     
     NSString *errorDetail = nil;
     *outErrorName = [self errorNameForErrorCode:errorCode detail:&errorDetail];
@@ -1730,8 +1730,8 @@ int CALLBACK AllowCancellationCallbackProc(UINT msg, long UserData, long P1, lon
 - (URKReadHeaderLoopAction) readHeader:(int *)returnCode
                                   info:(URKFileInfo *__autoreleasing *)info
 {
-    NSAssert(returnCode != NULL, @"otherReturnCode argument is required");
-    NSAssert(info != NULL, @"info argument is required");
+    NSParameterAssert(returnCode);
+    NSParameterAssert(info);
 
     URKLogDebug("Reading RAR header");
     *returnCode = RARReadHeaderEx(self.rarFile, self.header);
