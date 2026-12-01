@@ -15,7 +15,6 @@ if [[ $# -ne 1 || ! "$tag" =~ ^([0-9]+)\.([0-9]+)(\.([0-9]+))?(-beta[0-9]*)?$ ]]
 fi
 marketing_version="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.${BASH_REMATCH[4]:-0}"
 
-podspec=UnrarKit.podspec
 framework_plist=Resources/UnrarKit-Info.plist
 plists=("$framework_plist" Resources/UnrarKitResources-Info.plist)
 # A prepared version may be tagged after additional commits. Its build number
@@ -41,17 +40,7 @@ if ! [[ "$previous_build" =~ ^[0-9]+$ ]]; then
 fi
 build_number=$((10#$previous_build + 1))
 
-version_line='^([[:blank:]]*s\.version[[:blank:]]*=[[:blank:]]*)"([^"]+)"$'
-pod_version=$(sed -nE "s/$version_line/\\2/p" "$podspec")
-if [[ -z "$pod_version" ]]; then
-    echo "Missing release version in $podspec" >&2
-    exit 1
-fi
 if "$verify"; then
-    if [[ "$pod_version" != "$tag" ]]; then
-        echo "$podspec declares $pod_version, expected $tag" >&2
-        exit 1
-    fi
     for plist in "${plists[@]}"; do
         version=$(plutil -extract CFBundleShortVersionString raw -o - "$plist")
         build=$(plutil -extract CFBundleVersion raw -o - "$plist")
@@ -84,13 +73,12 @@ for plist in "${plists[@]}"; do
     plutil -replace CFBundleShortVersionString -string "$marketing_version" "$plist"
     plutil -replace CFBundleVersion -string "$build_number" "$plist"
 done
-sed -i '' -E "s/$version_line/\\1\"$tag\"/" "$podspec"
 
 if ! git diff --quiet HEAD -- Scripts/set-version.sh; then
     echo "Version files updated. Commit the modified set-version.sh before tagging." >&2
     exit 2
 fi
-if ! git diff --quiet HEAD -- "$podspec" "${plists[@]}"; then
-    git commit -m "Set release version to $tag (build $build_number)" -- "$podspec" "${plists[@]}"
+if ! git diff --quiet HEAD -- "${plists[@]}"; then
+    git commit -m "Set release version to $tag (build $build_number)" -- "${plists[@]}"
 fi
 git tag -a "$tag" -m "$notes"

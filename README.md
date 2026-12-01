@@ -1,7 +1,5 @@
 [![CircleCI](https://dl.circleci.com/status-badge/img/gh/abbeycode/UnrarKit/tree/v2.11.svg?style=svg)](https://app.circleci.com/pipelines/github/abbeycode/UnrarKit?branch=v2.11)
-[![Cocoapods](https://img.shields.io/cocoapods/v/UnrarKit.svg)](https://cocoapods.org/pods/UnrarKit)
 [![Carthage compatible](https://img.shields.io/badge/Carthage-compatible-4BC51D.svg?style=flat)](https://github.com/Carthage/Carthage)
-[![Cocoapods platforms](https://img.shields.io/cocoapods/p/UnrarKit.svg)]()
 
 # About
 
@@ -31,19 +29,15 @@ let archive = try URKArchive(url: archiveURL)
 let filenames = try archive.listFilenames()
 ```
 
-## Carthage and CocoaPods
+## Carthage
 
-If you’re upgrading a Carthage app from 2.10, run `carthage update UnrarKit --use-xcframeworks`. In your app target, replace `Carthage/Build/Mac/UnrarKit.framework` or `Carthage/Build/iOS/UnrarKit.framework` with `Carthage/Build/UnrarKit.xcframework` and select **Embed & Sign**. Remove the old UnrarKit entry from any `carthage copy-frameworks` phase and its input and output file lists.
+Add UnrarKit to your Cartfile.
 
-UnrarKit also supports [CocoaPods](https://cocoapods.org/) and [Carthage](https://github.com/Carthage/Carthage). CocoaPods does not support dynamic framework targets (as of v0.39.0), so in that case, please use Carthage.
+    github "abbeycode/UnrarKit" "v2.11"
 
-Cartfile:
+Run `carthage update UnrarKit --use-xcframeworks`. Add `Carthage/Build/UnrarKit.xcframework` to your app target and select **Embed & Sign**.
 
-    github "abbeycode/UnrarKit"
-
-Podfile:
-
-    pod "UnrarKit"
+If you’re upgrading from 2.10, replace the old `Carthage/Build/Mac/UnrarKit.framework` or `Carthage/Build/iOS/UnrarKit.framework` reference. Remove the old UnrarKit entry from any `carthage copy-frameworks` phase and its input and output file lists.
 
 # Example Usage
 
@@ -190,7 +184,7 @@ For large file extraction, the tool uses the `rar` executable. You may need to r
 
 # Documentation
 
-Full documentation for the project is available on [CocoaDocs](http://cocoadocs.org/docsets/UnrarKit).
+The public headers document archive operations and file metadata. [URKArchive.h](Classes/URKArchive.h) · [URKFileInfo.h](Classes/URKFileInfo.h)
 
 
 # Logging
@@ -257,12 +251,9 @@ Used when a Cocoa framework method comes back with an error. There are only a ha
 
 # Publishing a release
 
-CircleCI uses Xcode 27.2 for tests, example app analysis, package validation, and tagged releases. On a version tag such as `2.11.0`, `2.11.1`, or `2.11.0-beta1`, the Carthage job builds the release XCFramework for macOS 12.0 and iOS 15.0. Both publishing jobs wait for Carthage, CocoaPods, and SwiftPM validation to pass.
+CircleCI uses Xcode 27.2 for tests, example app analysis, package validation, and tagged releases. On a version tag such as `2.11.0`, `2.11.1`, or `2.11.0-beta1`, the Carthage job builds the release XCFramework for macOS 12.0 and iOS 15.0. After Carthage and SwiftPM validation pass, the GitHub job attaches `UnrarKit.xcframework.zip` to the release with its changelog notes. Beta tags produce prereleases.
 
-* The GitHub job attaches the validated `UnrarKit.xcframework.zip` to a release with its changelog notes. Beta tags produce prereleases.
-* The CocoaPods job lints the tagged source and submits its podspec to Trunk. GitHub publication can proceed independently if Trunk stops accepting new versions. [CocoaPods Trunk read-only plan](https://blog.cocoapods.org/CocoaPods-Specs-Repo/)
-
-Both publishing jobs use the `unrarkit-release` CircleCI context. Restrict it to this project and trusted release tags. Set `GH_TOKEN` to a token with Contents write access to this repository and `COCOAPODS_TRUNK_TOKEN` to a Trunk session token for an UnrarKit owner.
+The GitHub job uses the `unrarkit-release` CircleCI context. Restrict it to this project and trusted release tags. Set `GH_TOKEN` to a token with Contents write access to this repository.
 
 Before pushing a build, you must:
 
@@ -273,13 +264,13 @@ Before pushing a build, you must:
 
     This does the following:
 
-    1. Records the full tag in the podspec, sets the numeric marketing version in the framework and resource bundle, and increments their shared build number. For example, `2.11.0-beta1` uses marketing version `2.11.0`. Both plists record the full version in `AbbeyCodeReleaseVersion`.
+    1. Sets the numeric marketing version in the framework and resource bundle and increments their shared build number. For example, `2.11.0-beta1` uses marketing version `2.11.0`. Both plists record the full version in `AbbeyCodeReleaseVersion`.
 
     2. Makes an annotated tag whose message contains the release notes entered in Step 1
 
 If the version is already prepared, run `Scripts/set-version.sh --verify <version>` on the commit you intend to tag. You can then create the annotated tag manually, including after further code changes.
 
-Push the commit and annotated tag with `git push --follow-tags` [<sup id=a1>1</sup>](#f1), then check the two publishing jobs in [CircleCI](https://app.circleci.com/pipelines/github/abbeycode/UnrarKit).
+Push the commit and annotated tag with `git push --follow-tags` [<sup id=a1>1</sup>](#f1), then check the `publish-github` job in [CircleCI](https://app.circleci.com/pipelines/github/abbeycode/UnrarKit).
 
 # Credits
 
