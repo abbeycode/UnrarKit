@@ -251,7 +251,7 @@ Used when a Cocoa framework method comes back with an error. There are only a ha
 
 # Publishing a release
 
-CircleCI uses Xcode 27.2 for tests, example app analysis, package validation, and tagged releases. On a version tag such as `2.11`, `2.11.1`, or `2.11-beta2`, the Carthage job builds the release XCFramework for macOS 12.0 and iOS 15.0. After Carthage and SwiftPM validation pass, the GitHub job attaches `UnrarKit.xcframework.zip` to the release with its changelog notes. Beta tags produce prereleases.
+CircleCI uses Xcode 27.2 for tests, example app analysis, package validation, and tagged releases. On a version tag such as `2.11.0`, `2.11.1`, or `2.11.0-beta1`, the Carthage job builds the release XCFramework for macOS 12.0 and iOS 15.0. After Carthage and SwiftPM validation pass, the GitHub job attaches `UnrarKit.xcframework.zip` to the release with its changelog notes. Beta tags produce prereleases.
 
 The GitHub job uses the `unrarkit-release` CircleCI context. Restrict it to this project and trusted release tags. Set `GH_TOKEN` to a token with Contents write access to this repository.
 
@@ -264,9 +264,11 @@ Before pushing a build, you must:
 
     This does the following:
 
-    1. Sets the numeric marketing version in the framework and resource bundle and increments their shared build number. For example, `2.11-beta2` uses marketing version `2.11.0`. The script commits both plists with the full tag in the commit message.
+    1. Sets the numeric marketing version in the framework and resource bundle and increments their shared build number. For example, `2.11.0-beta1` uses marketing version `2.11.0`. Both plists record the full version in `AbbeyCodeReleaseVersion`.
 
     2. Makes an annotated tag whose message contains the release notes entered in Step 1
+
+If the version is already prepared, run `Scripts/set-version.sh --verify <version>` on the commit you intend to tag. You can then create the annotated tag manually, including after further code changes.
 
 Push the commit and annotated tag with `git push --follow-tags` [<sup id=a1>1</sup>](#f1), then check the `publish-github` job in [CircleCI](https://app.circleci.com/pipelines/github/abbeycode/UnrarKit).
 

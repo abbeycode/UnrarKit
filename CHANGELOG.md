@@ -1,6 +1,6 @@
 # UnrarKit CHANGELOG
 
-## 2.11
+## 2.11.0
 
 * Added Swift Package Manager support for iOS and macOS (Issue #89), inspired by [@xiaotianhu's fork](https://github.com/xiaotianhu/UnrarKit)
 * Removed CocoaPods support. Install UnrarKit with Swift Package Manager or Carthage.
