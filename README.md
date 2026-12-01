@@ -12,6 +12,8 @@ I'm always open to improvements, so please submit your pull requests, or [create
 
 # Installation
 
+Starting with version 2.11, UnrarKit is no longer distributed through CocoaPods. To install or upgrade, use [Swift Package Manager](#swift-package-manager) or [Carthage](#carthage).
+
 UnrarKit 2.11 requires macOS 12.0 or later on Mac and iOS 15.0 or later on iPhone and iPad.
 
 ## Swift Package Manager
