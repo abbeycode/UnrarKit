@@ -262,7 +262,7 @@ xcodebuild test -workspace UnrarKit.xcworkspace -scheme UnrarKit \
   -destination 'platform=macOS' -testPlan Rigorous -only-test-configuration 'Guard Malloc'
 ```
 
-CircleCI runs Complete and all three Rigorous configurations on macOS and the iOS simulator. Each has its own XCTest class discovery and JUnit report so failed classes can be rerun. The Guard Malloc configuration explicitly loads `libgmalloc` into the XCTest process for command-line runs.
+CircleCI runs Complete and all three Rigorous configurations on macOS and the iOS simulator. Each has its own XCTest class discovery and JUnit report so failed classes can be rerun. On macOS, CircleCI also starts a fresh Thread Sanitizer process for the concurrent extraction test to exercise UnRAR’s first-use initialization. The Guard Malloc configuration explicitly loads `libgmalloc` into the XCTest process for command-line runs.
 
 # Publishing a release
 

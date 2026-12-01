@@ -13,7 +13,10 @@ let unrarSources = [
     "threadpool", "timefn", "ui", "unicode", "unpack", "volume"
 ].map { "unrar/\($0).cpp" } + ["URKFileHeader.cpp", "URKThreadErrorHandler.cpp"]
 
-let unrarSettings: [CXXSetting] = [.define("SILENT"), .define("RARDLL")]
+let unrarSettings: [CXXSetting] = [
+    .define("SILENT"), .define("RARDLL"),
+    .define("ErrHandler", to: "(*URKThreadErrorHandler())")
+]
 
 let package = Package(
     name: "UnrarKit",
@@ -28,10 +31,7 @@ let package = Package(
             path: "Libraries",
             sources: unrarSources,
             publicHeadersPath: ".",
-            cxxSettings: unrarSettings + [
-                .define("ErrHandler", to: "(*URKThreadErrorHandler())"),
-                .disableWarning("everything")
-            ]
+            cxxSettings: unrarSettings + [.disableWarning("everything")]
         ),
         // Sources/UnrarKit links to the Xcode framework's sources and resources.
         .target(

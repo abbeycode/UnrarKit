@@ -101,6 +101,17 @@ jobs:
           suite: << parameters.platform >>-ASan
       - run-test-suite:
           suite: << parameters.platform >>-TSan-UBSan
+      - when:
+          condition:
+            equal: [macOS, << parameters.platform >>]
+          steps:
+            - run:
+                name: Test concurrent extraction on first use under Thread Sanitizer
+                command: |
+                  mkdir -p test-results/first-use
+                  echo 'URKArchiveTests/testMultiThreading' | Scripts/ci-testsuite.sh run macOS-TSan-UBSan test-results/first-use/first-use.xml
+            - store_test_results:
+                path: test-results/first-use
       - run-test-suite:
           suite: << parameters.platform >>-GuardMalloc
 

@@ -1100,6 +1100,7 @@
 				OTHER_CPLUSPLUSFLAGS = (
 					"-DSILENT",
 					"-DRARDLL",
+					"-DErrHandler=(*URKThreadErrorHandler())",
 					"$(OTHER_CFLAGS)",
 				);
 				OTHER_LDFLAGS = "";
@@ -1201,7 +1202,6 @@
 				GCC_DYNAMIC_NO_PIC = NO;
 				GCC_PREPROCESSOR_DEFINITIONS = (
 					"DEBUG=1",
-					"ErrHandler=(*URKThreadErrorHandler())",
 					"$(inherited)",
 				);
 				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;

@@ -49,8 +49,8 @@ case "$mode" in
     run)
         junit=$3
         filters=()
-        while IFS= read -r class || [[ -n "$class" ]]; do
-            [[ -z "$class" ]] || filters+=("-only-testing:$target/$class")
+        while IFS= read -r test || [[ -n "$test" ]]; do
+            [[ -z "$test" ]] || filters+=("-only-testing:$target/$test")
         done
         # An unfiltered xcodebuild would run every test on an empty shard.
         if (( ${#filters[@]} == 0 )); then
