@@ -1,4 +1,4 @@
-[![Build Status](https://travis-ci.com/abbeycode/UnrarKit.svg?branch=master)](https://travis-ci.com/abbeycode/UnrarKit)
+[![CircleCI](https://dl.circleci.com/status-badge/img/gh/abbeycode/UnrarKit/tree/v2.11.svg?style=svg)](https://app.circleci.com/pipelines/github/abbeycode/UnrarKit?branch=v2.11)
 [![Cocoapods](https://img.shields.io/cocoapods/v/UnrarKit.svg)](https://cocoapods.org/pods/UnrarKit)
 [![Carthage compatible](https://img.shields.io/badge/Carthage-compatible-4BC51D.svg?style=flat)](https://github.com/Carthage/Carthage)
 [![Cocoapods platforms](https://img.shields.io/cocoapods/p/UnrarKit.svg)]()
@@ -13,6 +13,10 @@ I'm always open to improvements, so please submit your pull requests, or [create
 
 
 # Installation
+
+UnrarKit 2.11 requires macOS 12.0 or later on Mac and iOS 15.0 or later on iPhone and iPad.
+
+If you’re upgrading a Carthage app from 2.10, run `carthage update UnrarKit --use-xcframeworks`. In your app target, replace `Carthage/Build/Mac/UnrarKit.framework` or `Carthage/Build/iOS/UnrarKit.framework` with `Carthage/Build/UnrarKit.xcframework` and select **Embed & Sign**. Remove the old UnrarKit entry from any `carthage copy-frameworks` phase and its input and output file lists.
 
 UnrarKit supports both [CocoaPods](https://cocoapods.org/) and [Carthage](https://github.com/Carthage/Carthage). CocoaPods does not support dynamic framework targets (as of v0.39.0), so in that case, please use Carthage.
 
@@ -174,9 +178,7 @@ Full documentation for the project is available on [CocoaDocs](http://cocoadocs.
 
 # Logging
 
-For all OS versions from 2016 onward (macOS 10.12, iOS 10, tvOS 10, watchOS 3), UnzipKit uses the new [Unified Logging framework](https://developer.apple.com/documentation/os/logging) for logging and Activity Tracing. You can view messages at the Info or Debug level to view more details of how UnzipKit is working, and use Activity Tracing to help pinpoint the code path that's causing a particular error.
-
-As a fallback, regular `NSLog` is used on older OSes, with all messages logged at the same level.
+UnrarKit uses Apple's unified logging system for logging and activity tracing. View messages at the Info or Debug level for details about an operation, or use activity tracing to follow the calls that led to an error. [Apple logging documentation](https://developer.apple.com/documentation/os/logging)
 
 When debugging your own code, if you'd like to decrease the verbosity of the UnrarKit framework, you can run the following command:
 
@@ -236,14 +238,14 @@ Used when a Cocoa framework method comes back with an error. There are only a ha
 1. Top-level activities within a method have variables named `activity`, with more specific labels given to sub-activities
 1. If a method is strictly an overload that calls out to another overload without doing anything else, it should not define its own activity
 
-# Pushing a new CocoaPods version
+# Publishing a release
 
-New tagged builds (in any branch) get pushed to CocoaPods automatically, provided they meet the following criteria:
+CircleCI uses Xcode 27.2 for tests, example app analysis, package validation, and tagged releases. On a version tag such as `2.11`, `2.11.1`, or `2.11-beta2`, the Carthage job builds the release XCFramework for macOS 12.0 and iOS 15.0. Both publishing jobs wait for Carthage and CocoaPods validation to pass.
 
-1. All builds and tests succeed
-2. The library builds successfully for CocoaPods and for Carthage
-3. The build is tagged with something resembling a version number (`#.#.#(-beta#)`, e.g. **2.9** or **2.9-beta5**)
-4. `pod spec lint` passes, making sure the CocoaPod is 100% valid
+* The GitHub job attaches the validated `UnrarKit.xcframework.zip` to a release with its changelog notes. Beta tags produce prereleases.
+* The CocoaPods job lints the tagged source and submits its podspec to Trunk. GitHub publication can proceed independently if Trunk stops accepting new versions. [CocoaPods Trunk read-only plan](https://blog.cocoapods.org/CocoaPods-Specs-Repo/)
+
+Both publishing jobs use the `unrarkit-release` CircleCI context. Restrict it to this project and trusted release tags. Set `GH_TOKEN` to a token with Contents write access to this repository and `COCOAPODS_TRUNK_TOKEN` to a Trunk session token for an UnrarKit owner.
 
 Before pushing a build, you must:
 
@@ -254,13 +256,11 @@ Before pushing a build, you must:
 
     This does the following:
 
-    1. Updates the [UnrarKit-Info.plist](Resources/UnrarKit-Info.plist) file to indicate the new version number, and commits it
+    1. Records the full tag in the podspec, sets the numeric marketing version in the framework and resource bundle, and increments their shared build number. For example, `2.11-beta2` uses marketing version `2.11.0`. The script commits those files together.
 
     2. Makes an annotated tag whose message contains the release notes entered in Step 1
 
-Once that's done, you can call `git push --follow-tags` [<sup id=a1>1</sup>](#f1), and let [Travis CI](https://travis-ci.org/abbeycode/UnrarKit/builds) take care of the rest.
-
-_Note: if the push to CocoaPods fails in Travis CI, it's almost certainly because the Trunk token has expired. Follow [this Stack Overflow answer](https://stackoverflow.com/a/31511532/105717)'s instructions to fix it. Next time, try `pod trunk me`_
+Push the commit and annotated tag with `git push --follow-tags` [<sup id=a1>1</sup>](#f1), then check the two publishing jobs in [CircleCI](https://app.circleci.com/pipelines/github/abbeycode/UnrarKit).
 
 # Credits
 

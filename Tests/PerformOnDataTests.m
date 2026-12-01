@@ -131,17 +131,6 @@
     XCTAssertNotNil(archiveFiles, @"No filenames listed from test archive");
     XCTAssertNil(error, @"Error listing files in test archive: %@", error);
     
-    dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
-        [NSThread sleepForTimeInterval:1];
-        
-        NSURL *movedURL = [largeArchiveURL URLByAppendingPathExtension:@"FileMoved"];
-        
-        NSError *renameError = nil;
-        NSFileManager *fm = [NSFileManager defaultManager];
-        [fm moveItemAtURL:largeArchiveURL toURL:movedURL error:&renameError];
-        XCTAssertNil(renameError, @"Error renaming file: %@", renameError);
-    });
-    
     __block NSUInteger fileCount = 0;
     
     error = nil;
@@ -151,6 +140,13 @@
         if (!fileInfo.isDirectory) {
             fileCount++;
             XCTAssertGreaterThan(fileData.length, 0, @"Extracted file is empty: %@", fileInfo.filename);
+            if (fileCount == 1) {
+                NSURL *movedURL = [largeArchiveURL URLByAppendingPathExtension:@"FileMoved"];
+                NSError *renameError = nil;
+                XCTAssertTrue([[NSFileManager defaultManager] moveItemAtURL:largeArchiveURL
+                                                                      toURL:movedURL
+                                                                      error:&renameError], @"Error renaming file: %@", renameError);
+            }
         }
     } error:&error];
     
@@ -173,15 +169,6 @@
     XCTAssertNotNil(archiveFiles, @"No filenames listed from test archive");
     XCTAssertNil(error, @"Error listing files in test archive: %@", error);
     
-    dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
-        [NSThread sleepForTimeInterval:1];
-        
-        NSError *removeError = nil;
-        NSFileManager *fm = [NSFileManager defaultManager];
-        [fm removeItemAtURL:largeArchiveURL error:&removeError];
-        XCTAssertNil(removeError, @"Error removing file: %@", removeError);
-    });
-    
     __block NSUInteger fileCount = 0;
     
     error = nil;
@@ -191,6 +178,11 @@
         if (!fileInfo.isDirectory) {
             fileCount++;
             XCTAssertGreaterThan(fileData.length, 0, @"Extracted file is empty: %@", fileInfo.filename);
+            if (fileCount == 1) {
+                NSError *removeError = nil;
+                XCTAssertTrue([[NSFileManager defaultManager] removeItemAtURL:largeArchiveURL error:&removeError],
+                              @"Error removing file: %@", removeError);
+            }
         }
     } error:&error];
     

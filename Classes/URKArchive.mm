@@ -26,7 +26,7 @@ BOOL unrarkitIsAtLeast10_13SDK;
 #endif
 #pragma clang diagnostic pop
 
-static NSBundle *_resources = nil;
+static NSBundle *resourcesBundle = nil;
 
 typedef enum : NSUInteger {
     URKReadHeaderLoopActionStopReading,
@@ -95,9 +95,7 @@ NS_DESIGNATED_INITIALIZER
         NSBundle *mainBundle = [NSBundle mainBundle];
         NSURL *resourcesURL = [mainBundle URLForResource:@"UnrarKitResources" withExtension:@"bundle"];
         
-        _resources = (resourcesURL
-                      ? [NSBundle bundleWithURL:resourcesURL]
-                      : mainBundle);
+        resourcesBundle = resourcesURL ? [NSBundle bundleWithURL:resourcesURL] : mainBundle;
         
         URKLogInit();
     });
@@ -251,7 +249,7 @@ NS_DESIGNATED_INITIALIZER
     
     if (fileInfo.count == 0) {
         URKLogInfo("No files in archive. Size == 0");
-        return 0;
+        return @0;
     }
         
     return [fileInfo valueForKeyPath:@"@sum.uncompressedSize"];
@@ -1221,6 +1219,9 @@ int CALLBACK CallbackProc(UINT msg, long UserData, long P1, long P2) {
         case UCM_NEEDPASSWORD:
             URKLogDebug("msg: UCM_NEEDPASSWORD");
             break;
+
+        default:
+            break;
     }
 
     return 0;
@@ -1280,25 +1281,21 @@ int CALLBACK AllowCancellationCallbackProc(UINT msg, long UserData, long P1, lon
             *error = nil;
         }
 
-        URKLogDebug("Opening archive");
-        NSError *openFileError = nil;
-        
-        if (![self _unrarOpenFile:self.filename
-                           inMode:mode
-                     withPassword:self.password
-                            error:&openFileError]) {
-            URKLogError("Failed to open archive: %{public}@", openFileError);
-            
-            if (error) {
-                *error = openFileError;
-            }
-            
-            return NO;
-        }
-
         NSError *actionError = nil;
-        
         @try {
+            URKLogDebug("Opening archive");
+            NSError *openFileError = nil;
+            if (![self _unrarOpenFile:self.filename
+                               inMode:mode
+                         withPassword:self.password
+                                error:&openFileError]) {
+                URKLogError("Failed to open archive: %{public}@", openFileError);
+                if (error) {
+                    *error = openFileError;
+                }
+                return NO;
+            }
+
             URKLogDebug("Calling action block");
             action(&actionError);
         }
@@ -1322,6 +1319,13 @@ int CALLBACK AllowCancellationCallbackProc(UINT msg, long UserData, long P1, lon
 {
     URKCreateActivity("-_unrarOpenFile:inMode:withPassword:error:");
 
+    const char *path = rarFile.UTF8String;
+    if (!path) {
+        NSString *errorName = nil;
+        URKErrorCode code = rarFile ? URKErrorCodeStringConversion : URKErrorCodeArchiveNotFound;
+        return [self assignError:error code:code errorName:&errorName];
+    }
+
     if (error) {
         URKLogDebug("Error pointer passed in");
         *error = nil;
@@ -1338,17 +1342,17 @@ int CALLBACK AllowCancellationCallbackProc(UINT msg, long UserData, long P1, lon
 
     URKLogDebug("Setting archive name...");
     
-    self.flags->ArcName = strdup(rarFile.UTF8String);
+    self.flags->ArcName = strdup(path);
     self.flags->OpenMode = (uint)mode;
     self.flags->OpFlags = self.ignoreCRCMismatches ? ROADOF_KEEPBROKEN : 0;
 
     URKLogDebug("Opening archive %{public}@...", rarFile);
     
     self.rarFile = RAROpenArchiveEx(self.flags);
-    if (self.rarFile == 0 || self.flags->OpenResult != 0) {
+    if (!self.rarFile || self.flags->OpenResult != 0) {
         NSString *errorName = nil;
         [self assignError:error code:(NSInteger)self.flags->OpenResult errorName:&errorName];
-        URKLogError("Error opening archive: %{public}@ (%d)", errorName, self.flags->OpenResult);
+        URKLogError("Error opening archive: %{public}@ (%u)", errorName, self.flags->OpenResult);
         return NO;
     }
 
@@ -1386,12 +1390,14 @@ int CALLBACK AllowCancellationCallbackProc(UINT msg, long UserData, long P1, lon
     
     URKLogDebug("Cleaning up fields...");
     
-    self.rarFile = 0;
+    self.rarFile = nullptr;
 
     if (self.flags)
-        delete self.flags->ArcName;
-    delete self.flags; self.flags = 0;
-    delete self.header; self.header = 0;
+        free(self.flags->ArcName);
+    delete self.flags;
+    self.flags = nullptr;
+    delete self.header;
+    self.header = nullptr;
     return YES;
 }
 
@@ -1480,88 +1486,88 @@ int CALLBACK AllowCancellationCallbackProc(UINT msg, long UserData, long P1, lon
 
         case URKErrorCodeNoMemory:
             errorName = @"ERAR_NO_MEMORY";
-            detail = NSLocalizedStringFromTableInBundle(@"Ran out of memory while reading archive", @"UnrarKit", _resources, @"Error detail string");
+            detail = NSLocalizedStringFromTableInBundle(@"Ran out of memory while reading archive", @"UnrarKit", resourcesBundle, @"Error detail string");
             break;
 
         case URKErrorCodeBadData:
             errorName = @"ERAR_BAD_DATA";
-            detail = NSLocalizedStringFromTableInBundle(@"Archive has a corrupt header", @"UnrarKit", _resources, @"Error detail string");
+            detail = NSLocalizedStringFromTableInBundle(@"Archive has a corrupt header", @"UnrarKit", resourcesBundle, @"Error detail string");
             break;
 
         case URKErrorCodeBadArchive:
             errorName = @"ERAR_BAD_ARCHIVE";
-            detail = NSLocalizedStringFromTableInBundle(@"File is not a valid RAR archive", @"UnrarKit", _resources, @"Error detail string");
+            detail = NSLocalizedStringFromTableInBundle(@"File is not a valid RAR archive", @"UnrarKit", resourcesBundle, @"Error detail string");
             break;
 
         case URKErrorCodeUnknownFormat:
             errorName = @"ERAR_UNKNOWN_FORMAT";
-            detail = NSLocalizedStringFromTableInBundle(@"RAR headers encrypted in unknown format", @"UnrarKit", _resources, @"Error detail string");
+            detail = NSLocalizedStringFromTableInBundle(@"RAR headers encrypted in unknown format", @"UnrarKit", resourcesBundle, @"Error detail string");
             break;
 
         case URKErrorCodeOpen:
             errorName = @"ERAR_EOPEN";
-            detail = NSLocalizedStringFromTableInBundle(@"Failed to open a reference to the file", @"UnrarKit", _resources, @"Error detail string");
+            detail = NSLocalizedStringFromTableInBundle(@"Failed to open a reference to the file", @"UnrarKit", resourcesBundle, @"Error detail string");
             break;
 
         case URKErrorCodeCreate:
             errorName = @"ERAR_ECREATE";
-            detail = NSLocalizedStringFromTableInBundle(@"Failed to create the target directory for extraction", @"UnrarKit", _resources, @"Error detail string");
+            detail = NSLocalizedStringFromTableInBundle(@"Failed to create the target directory for extraction", @"UnrarKit", resourcesBundle, @"Error detail string");
             break;
 
         case URKErrorCodeClose:
             errorName = @"ERAR_ECLOSE";
-            detail = NSLocalizedStringFromTableInBundle(@"Error encountered while closing the archive", @"UnrarKit", _resources, @"Error detail string");
+            detail = NSLocalizedStringFromTableInBundle(@"Error encountered while closing the archive", @"UnrarKit", resourcesBundle, @"Error detail string");
             break;
 
         case URKErrorCodeRead:
             errorName = @"ERAR_EREAD";
-            detail = NSLocalizedStringFromTableInBundle(@"Error encountered while reading the archive", @"UnrarKit", _resources, @"Error detail string");
+            detail = NSLocalizedStringFromTableInBundle(@"Error encountered while reading the archive", @"UnrarKit", resourcesBundle, @"Error detail string");
             break;
 
         case URKErrorCodeWrite:
             errorName = @"ERAR_EWRITE";
-            detail = NSLocalizedStringFromTableInBundle(@"Error encountered while writing a file to disk", @"UnrarKit", _resources, @"Error detail string");
+            detail = NSLocalizedStringFromTableInBundle(@"Error encountered while writing a file to disk", @"UnrarKit", resourcesBundle, @"Error detail string");
             break;
 
         case URKErrorCodeSmall:
             errorName = @"ERAR_SMALL_BUF";
-            detail = NSLocalizedStringFromTableInBundle(@"Buffer too small to contain entire comments", @"UnrarKit", _resources, @"Error detail string");
+            detail = NSLocalizedStringFromTableInBundle(@"Buffer too small to contain entire comments", @"UnrarKit", resourcesBundle, @"Error detail string");
             break;
 
         case URKErrorCodeUnknown:
             errorName = @"ERAR_UNKNOWN";
-            detail = NSLocalizedStringFromTableInBundle(@"An unknown error occurred", @"UnrarKit", _resources, @"Error detail string");
+            detail = NSLocalizedStringFromTableInBundle(@"An unknown error occurred", @"UnrarKit", resourcesBundle, @"Error detail string");
             break;
 
         case URKErrorCodeMissingPassword:
             errorName = @"ERAR_MISSING_PASSWORD";
-            detail = NSLocalizedStringFromTableInBundle(@"No password given to unlock a protected archive", @"UnrarKit", _resources, @"Error detail string");
+            detail = NSLocalizedStringFromTableInBundle(@"No password given to unlock a protected archive", @"UnrarKit", resourcesBundle, @"Error detail string");
             break;
 
         case URKErrorCodeArchiveNotFound:
             errorName = @"ERAR_ARCHIVE_NOT_FOUND";
-            detail = NSLocalizedStringFromTableInBundle(@"Unable to find the archive", @"UnrarKit", _resources, @"Error detail string");
+            detail = NSLocalizedStringFromTableInBundle(@"Unable to find the archive", @"UnrarKit", resourcesBundle, @"Error detail string");
             break;
             
         case URKErrorCodeUserCancelled:
             errorName = @"ERAR_USER_CANCELLED";
-            detail = NSLocalizedStringFromTableInBundle(@"User cancelled the operation in progress", @"UnrarKit", _resources, @"Error detail string");
+            detail = NSLocalizedStringFromTableInBundle(@"User cancelled the operation in progress", @"UnrarKit", resourcesBundle, @"Error detail string");
             break;
             
 
         case URKErrorCodeStringConversion:
             errorName = @"ERAR_UTF8_PATH_CONVERSION";
-            detail = NSLocalizedStringFromTableInBundle(@"Error converting a string to UTF-8", @"UnrarKit", _resources, @"Error detail string");
+            detail = NSLocalizedStringFromTableInBundle(@"Error converting a string to UTF-8", @"UnrarKit", resourcesBundle, @"Error detail string");
             break;
         case URKErrorCodeBadPassword:
             URKLogError("If you're seeing this, you should be calling -[URKArchive validatePassword] before attempting to extract from a password-protected archive");
             errorName = @"ERAR_BAD_PASSWORD";
-            detail = NSLocalizedStringFromTableInBundle(@"Provided password is incorrect", @"UnrarKit", _resources, @"Error detail string");
+            detail = NSLocalizedStringFromTableInBundle(@"Provided password is incorrect", @"UnrarKit", resourcesBundle, @"Error detail string");
             break;
 
         default:
             errorName = [NSString stringWithFormat:@"Unknown (%ld)", (long)errorCode];
-            detail = [NSString localizedStringWithFormat:NSLocalizedStringFromTableInBundle(@"Unknown error encountered (code %ld)", @"UnrarKit", _resources, @"Error detail string"), (long)errorCode];
+            detail = [NSString localizedStringWithFormat:NSLocalizedStringFromTableInBundle(@"Unknown error encountered (code %ld)", @"UnrarKit", resourcesBundle, @"Error detail string"), (long)errorCode];
             break;
     }
 

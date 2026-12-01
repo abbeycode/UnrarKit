@@ -1,12 +1,3 @@
 #!/bin/bash
-
-set -ev
-
-# Archives the Carthage packages, and prints the name of the archive
-
-carthage build --use-xcframeworks --no-skip-current
-
-# This is currently broken, combined with the --use-xcframeworks option above,  as of Carthage 0.38.0 on 2/17/2021
-carthage archive
-
-export ARCHIVE_PATH="UnrarKit.xcframework.zip"
+# Build the release XCFramework from the checkout and package the validated slices.
+exec "$(dirname "$0")/carthage-validate.sh" "${1:-$PWD/UnrarKit.xcframework.zip}"
