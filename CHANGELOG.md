@@ -5,7 +5,7 @@
 * Added Swift Package Manager support for iOS and macOS (Issue #89), inspired by [@xiaotianhu's fork](https://github.com/xiaotianhu/UnrarKit)
 * Removed CocoaPods support. Install UnrarKit with Swift Package Manager or Carthage.
 * Raised the minimum deployment targets to macOS 12.0 and iOS 15.0.
-* Moved Apple builds, package validation, and tagged releases to CircleCI.
+* Moved Apple builds, package validation, and tagged releases to CircleCI. CircleCI reports XCTest results and can rerun failed test classes on macOS and iOS.
 * Fixed a file handle leak after a failed archive open.
 * Opening an archive whose bookmark can no longer be resolved now returns an archive-not-found error.
 * `uncompressedSize` now returns zero for a valid empty archive.
