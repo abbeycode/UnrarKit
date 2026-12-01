@@ -10,3 +10,39 @@ discover: Scripts/ci-testsuite.sh discover iOS
 run: Scripts/ci-testsuite.sh run iOS "<< outputs.junit >>"
 options:
   store-test-results: true
+---
+name: macOS-ASan
+discover: Scripts/ci-testsuite.sh discover macOS-ASan
+run: Scripts/ci-testsuite.sh run macOS-ASan "<< outputs.junit >>"
+options:
+  store-test-results: true
+---
+name: macOS-TSan-UBSan
+discover: Scripts/ci-testsuite.sh discover macOS-TSan-UBSan
+run: Scripts/ci-testsuite.sh run macOS-TSan-UBSan "<< outputs.junit >>"
+options:
+  store-test-results: true
+---
+name: macOS-GuardMalloc
+discover: Scripts/ci-testsuite.sh discover macOS-GuardMalloc
+run: Scripts/ci-testsuite.sh run macOS-GuardMalloc "<< outputs.junit >>"
+options:
+  store-test-results: true
+---
+name: iOS-ASan
+discover: Scripts/ci-testsuite.sh discover iOS-ASan
+run: Scripts/ci-testsuite.sh run iOS-ASan "<< outputs.junit >>"
+options:
+  store-test-results: true
+---
+name: iOS-TSan-UBSan
+discover: Scripts/ci-testsuite.sh discover iOS-TSan-UBSan
+run: Scripts/ci-testsuite.sh run iOS-TSan-UBSan "<< outputs.junit >>"
+options:
+  store-test-results: true
+---
+name: iOS-GuardMalloc
+discover: Scripts/ci-testsuite.sh discover iOS-GuardMalloc
+run: Scripts/ci-testsuite.sh run iOS-GuardMalloc "<< outputs.junit >>"
+options:
+  store-test-results: true

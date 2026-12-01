@@ -11,9 +11,12 @@ let unrarSources = [
     "rdwrfn", "recvol", "resource", "rijndael", "rs", "rs16", "scantree",
     "secpassword", "sha1", "sha256", "smallfn", "strfn", "strlist", "system",
     "threadpool", "timefn", "ui", "unicode", "unpack", "volume"
-].map { "unrar/\($0).cpp" } + ["URKFileHeader.cpp"]
+].map { "unrar/\($0).cpp" } + ["URKFileHeader.cpp", "URKThreadErrorHandler.cpp"]
 
-let unrarSettings: [CXXSetting] = [.define("SILENT"), .define("RARDLL")]
+let unrarSettings: [CXXSetting] = [
+    .define("SILENT"), .define("RARDLL"),
+    .define("ErrHandler", to: "(*URKThreadErrorHandler())")
+]
 
 let package = Package(
     name: "UnrarKit",

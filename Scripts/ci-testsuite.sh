@@ -6,11 +6,22 @@ suite=$2
 scheme=UnrarKit
 workspace=UnrarKit.xcworkspace
 target='UnrarKit Tests'
-case "$suite" in
+platform=${suite%%-*}
+case "$platform" in
     macOS) destination='platform=macOS,arch=arm64' ;;
     iOS) destination=${IOS_TEST_DESTINATION:-platform=iOS Simulator,name=iPhone 18 Pro,OS=latest} ;;
     *) echo "Unknown suite: $suite" >&2; exit 2 ;;
 esac
+
+case "${suite#"$platform"}" in
+    '') plan=(-testPlan Complete) ;;
+    -ASan) plan=(-testPlan Rigorous -only-test-configuration 'Address Sanitizer') ;;
+    -TSan-UBSan) plan=(-testPlan Rigorous -only-test-configuration 'Thread and Undefined Behavior Sanitizers') ;;
+    -GuardMalloc) plan=(-testPlan Rigorous -only-test-configuration 'Guard Malloc') ;;
+    *) echo "Unknown suite: $suite" >&2; exit 2 ;;
+esac
+xcode=(xcodebuild -workspace "$workspace" -configuration Release)
+selection=(-scheme "$scheme" -destination "$destination" "${plan[@]}")
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
@@ -18,7 +29,11 @@ trap 'rm -rf "$work"' EXIT
 case "$mode" in
     discover)
         # Ask Xcode which tests this scheme actually includes on this platform.
-        Scripts/ci-analyze.sh -scheme "$scheme" -destination "$destination" \
+        # The ordinary suites retain the release static analysis on both platforms.
+        if [[ "$suite" == "$platform" ]]; then
+            xcode=(Scripts/ci-analyze.sh)
+        fi
+        "${xcode[@]}" "${selection[@]}" \
             -quiet test -enumerate-tests -test-enumeration-style flat \
             -test-enumeration-format text -test-enumeration-output-path "$work/tests" >&2
         awk -F/ -v target="$target" '
@@ -34,8 +49,8 @@ case "$mode" in
     run)
         junit=$3
         filters=()
-        while IFS= read -r class || [[ -n "$class" ]]; do
-            [[ -z "$class" ]] || filters+=("-only-testing:$target/$class")
+        while IFS= read -r test || [[ -n "$test" ]]; do
+            [[ -z "$test" ]] || filters+=("-only-testing:$target/$test")
         done
         # An unfiltered xcodebuild would run every test on an empty shard.
         if (( ${#filters[@]} == 0 )); then
@@ -44,8 +59,7 @@ case "$mode" in
         fi
 
         status=0
-        xcodebuild -workspace "$workspace" -scheme "$scheme" -configuration Release \
-            -destination "$destination" -resultBundlePath "$work/Test.xcresult" \
+        "${xcode[@]}" "${selection[@]}" -resultBundlePath "$work/Test.xcresult" \
             test-without-building "${filters[@]}" || status=$?
         xcresultparser -o junit "$work/Test.xcresult" > "$junit"
         exit "$status"

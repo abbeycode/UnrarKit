@@ -143,6 +143,7 @@
 		96EA537E1B3CB2C700F79DC6 /* URKFileInfo.m in Sources */ = {isa = PBXBuildFile; fileRef = F3FCD46A1A3262E5003612BF /* URKFileInfo.m */; };
 		96EA53961B3CB2C700F79DC6 /* NSString+UnrarKit.mm in Sources */ = {isa = PBXBuildFile; fileRef = 96DBF7F81A3F72800033B759 /* NSString+UnrarKit.mm */; };
 		96EA53AC1B3CB2C700F79DC6 /* URKArchive.mm in Sources */ = {isa = PBXBuildFile; fileRef = 489CFA0F128B5169005DCC2A /* URKArchive.mm */; };
+		91E1DEFF7131479D82FB9729 /* URKThreadErrorHandler.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 80F80FD8B63441E8B2364321 /* URKThreadErrorHandler.cpp */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -360,6 +361,10 @@
 		338A7C66E4E24135B00519EF /* UnRAR-Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = "UnRAR-Release.xcconfig"; sourceTree = "<group>"; };
 		6062BAC2603B4241A2FE2579 /* Tests-Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = "Tests-Release.xcconfig"; sourceTree = "<group>"; };
 		2B8BC090FDE24FAAA12E227C /* Framework-Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = "Framework-Release.xcconfig"; sourceTree = "<group>"; };
+		8917A21C08244779BFFF940D /* Complete.xctestplan */ = {isa = PBXFileReference; lastKnownFileType = text; path = Complete.xctestplan; sourceTree = "<group>"; };
+		102375E60E354F0DB93B338F /* Fast.xctestplan */ = {isa = PBXFileReference; lastKnownFileType = text; path = Fast.xctestplan; sourceTree = "<group>"; };
+		A4F2DF6C49454643BE3DA111 /* Rigorous.xctestplan */ = {isa = PBXFileReference; lastKnownFileType = text; path = Rigorous.xctestplan; sourceTree = "<group>"; };
+		80F80FD8B63441E8B2364321 /* URKThreadErrorHandler.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = URKThreadErrorHandler.cpp; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -467,6 +472,7 @@
 		964C8AC218D28EE000AD7321 /* Tests */ = {
 			isa = PBXGroup;
 			children = (
+				0816A531446446EEA966B009 /* Test Plans */,
 				964C8AD018D28F1600AD7321 /* Test Data */,
 				964547D01B384F7D00202B28 /* URKArchiveTestCase.h */,
 				964547D11B384F7D00202B28 /* URKArchiveTestCase.m */,
@@ -503,6 +509,7 @@
 		96853F0418DB722E00B5651B /* Libraries */ = {
 			isa = PBXGroup;
 			children = (
+				80F80FD8B63441E8B2364321 /* URKThreadErrorHandler.cpp */,
 				96853F0518DB722E00B5651B /* unrar */,
 				E0F88B8FF96147AB895471B4 /* URKFileHeader.cpp */,
 				A597FE585B544CCB99CFAF1D /* URKFileHeader.hpp */,
@@ -683,6 +690,16 @@
 				2B8BC090FDE24FAAA12E227C /* Framework-Release.xcconfig */,
 			);
 			path = Config;
+			sourceTree = "<group>";
+		};
+		0816A531446446EEA966B009 /* Test Plans */ = {
+			isa = PBXGroup;
+			children = (
+				8917A21C08244779BFFF940D /* Complete.xctestplan */,
+				102375E60E354F0DB93B338F /* Fast.xctestplan */,
+				A4F2DF6C49454643BE3DA111 /* Rigorous.xctestplan */,
+			);
+			path = "Test Plans";
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -930,6 +947,7 @@
 				7AC29A631F83C0E200DA4DE6 /* strfn.cpp in Sources */,
 				7AC29A641F83C0F000DA4DE6 /* pathfn.cpp in Sources */,
 				7AC29A651F83C10200DA4DE6 /* smallfn.cpp in Sources */,
+				91E1DEFF7131479D82FB9729 /* URKThreadErrorHandler.cpp in Sources */,
 				7AC29A661F83C11400DA4DE6 /* global.cpp in Sources */,
 				7AC29A671F83C12200DA4DE6 /* file.cpp in Sources */,
 				7AC29A681F83C12D00DA4DE6 /* filefn.cpp in Sources */,
@@ -1082,6 +1100,7 @@
 				OTHER_CPLUSPLUSFLAGS = (
 					"-DSILENT",
 					"-DRARDLL",
+					"-DErrHandler=(*URKThreadErrorHandler())",
 					"$(OTHER_CFLAGS)",
 				);
 				OTHER_LDFLAGS = "";

@@ -251,6 +251,19 @@ Used when a Cocoa framework method comes back with an error. There are only a ha
 1. Top-level activities within a method have variables named `activity`, with more specific labels given to sub-activities
 1. If a method is strictly an overload that calls out to another overload without doing anything else, it should not define its own activity
 
+# Running the tests
+
+Open `UnrarKit.xcworkspace` and select the `UnrarKit` scheme with My Mac or an iOS simulator as the destination. The default **Complete** plan runs every XCTest available on that platform. **Fast** skips the macOS tests that generate large archives or stress file descriptors. **Rigorous** runs the complete selection under Address Sanitizer, Thread and Undefined Behavior Sanitizers together, and Guard Malloc.
+
+For example, this runs Guard Malloc locally.
+
+```sh
+xcodebuild test -workspace UnrarKit.xcworkspace -scheme UnrarKit \
+  -destination 'platform=macOS' -testPlan Rigorous -only-test-configuration 'Guard Malloc'
+```
+
+CircleCI runs Complete and all three Rigorous configurations on macOS and the iOS simulator. Each has its own XCTest class discovery and JUnit report so failed classes can be rerun. On macOS, CircleCI also starts a fresh Thread Sanitizer process for the concurrent extraction test to exercise UnRAR’s first-use initialization. The Guard Malloc configuration explicitly loads `libgmalloc` into the XCTest process for command-line runs.
+
 # Publishing a release
 
 CircleCI uses Xcode 27.2 for tests, example app analysis, package validation, and tagged releases. On a version tag such as `2.11.0`, `2.11.1`, or `2.11.0-beta1`, the Carthage job builds the release XCFramework for macOS 12.0 and iOS 15.0. After Carthage and SwiftPM validation pass, the GitHub job attaches `UnrarKit.xcframework.zip` to the release with its changelog notes. Beta tags produce prereleases.

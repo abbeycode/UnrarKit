@@ -328,6 +328,9 @@
 #endif
 
 #if !TARGET_OS_IPHONE
+// Each worker extracts the entire large archive, serially when sharing an instance.
+static const NSTimeInterval concurrentExtractionTimeout = 180;
+
 - (void)testMultiThreading {
     NSURL *largeArchiveURL_A = [self largeArchiveURL];
     NSURL *largeArchiveURL_B = [largeArchiveURL_A.URLByDeletingLastPathComponent URLByAppendingPathComponent:@"Large Archive 2.rar"];
@@ -391,7 +394,7 @@
     
     queue.suspended = NO;
     
-    [self waitForExpectationsWithTimeout:30 handler:^(NSError *error) {
+    [self waitForExpectationsWithTimeout:concurrentExtractionTimeout handler:^(NSError *error) {
         if (error) {
             NSLog(@"Error while waiting for expectations: %@", error);
         }
@@ -451,7 +454,7 @@
     
     queue.suspended = NO;
     
-    [self waitForExpectationsWithTimeout:30 handler:^(NSError *error) {
+    [self waitForExpectationsWithTimeout:concurrentExtractionTimeout handler:^(NSError *error) {
         if (error) {
             NSLog(@"Error while waiting for expectations: %@", error);
         }
@@ -509,7 +512,7 @@
     
     queue.suspended = NO;
     
-    [self waitForExpectationsWithTimeout:30 handler:^(NSError *error) {
+    [self waitForExpectationsWithTimeout:concurrentExtractionTimeout handler:^(NSError *error) {
         if (error) {
             NSLog(@"Error while waiting for expectations: %@", error);
         }
