@@ -57,6 +57,9 @@ jobs:
           command: |
             sw_vers
             xcodebuild -version
+      - run:
+          name: Check public logging macros and compiler diagnostics
+          command: xcrun --sdk macosx clang -fsyntax-only -fno-modules -Wundef -Xclang -verify -IClasses Tests/LoggingMacrosCompileTest.m
       - run: Scripts/ci-analyze.sh -scheme UnrarKit -destination 'platform=macOS,arch=arm64' test
 
   test-iOS:

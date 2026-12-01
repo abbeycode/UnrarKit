@@ -6,6 +6,8 @@
 * Removed CocoaPods support. Install UnrarKit with Swift Package Manager or Carthage.
 * Raised the minimum deployment targets to macOS 12.0 and iOS 15.0.
 * Moved Apple builds, package validation, and tagged releases to CircleCI.
+* Fixed logging macros in unbraced conditionals and restored compiler warnings after importing the public header.
+* Added a Carthage binary installation check that verifies the architectures and platforms in the packaged XCFramework.
 * Fixed a file handle leak after a failed archive open.
 * Opening an archive whose bookmark can no longer be resolved now returns an archive-not-found error.
 * `uncompressedSize` now returns zero for a valid empty archive.
