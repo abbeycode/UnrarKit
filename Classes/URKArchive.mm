@@ -18,13 +18,10 @@ RarHppIgnore
 
 NSString *URKErrorDomain = @"URKErrorDomain";
 
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wundef"
 #if UNIFIED_LOGGING_SUPPORTED
 os_log_t unrarkit_log;
 BOOL unrarkitIsAtLeast10_13SDK;
 #endif
-#pragma clang diagnostic pop
 
 static NSBundle *resourcesBundle = nil;
 

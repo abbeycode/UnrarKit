@@ -1,6 +1,10 @@
 #import <Foundation/Foundation.h>
 #import "UnrarKitMacros.h"
 
+#if !UNIFIED_LOGGING_SUPPORTED
+#error Expected unified logging on supported deployment targets
+#endif
+
 // The including file must still receive its own -Wundef diagnostics.
 #if URK_UNDEFINED_IN_CONSUMER // expected-warning {{'URK_UNDEFINED_IN_CONSUMER' is not defined}}
 #endif
