@@ -92,10 +92,14 @@ NS_DESIGNATED_INITIALIZER
 + (void)initialize {
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
+#ifdef SWIFTPM_MODULE_BUNDLE
+        resourcesBundle = SWIFTPM_MODULE_BUNDLE;
+#else
         NSBundle *mainBundle = [NSBundle mainBundle];
         NSURL *resourcesURL = [mainBundle URLForResource:@"UnrarKitResources" withExtension:@"bundle"];
         
         resourcesBundle = resourcesURL ? [NSBundle bundleWithURL:resourcesURL] : mainBundle;
+#endif
         
         URKLogInit();
     });

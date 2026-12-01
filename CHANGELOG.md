@@ -2,6 +2,7 @@
 
 ## 2.11
 
+* Added Swift Package Manager support for iOS and macOS (Issue #89), inspired by [@xiaotianhu's fork](https://github.com/xiaotianhu/UnrarKit)
 * Raised the minimum deployment targets to macOS 12.0 and iOS 15.0 for both CocoaPods and Carthage.
 * Moved Apple builds, package validation, and tagged releases to CircleCI.
 * Fixed a file handle leak after a failed archive open.

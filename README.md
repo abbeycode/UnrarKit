@@ -16,9 +16,26 @@ I'm always open to improvements, so please submit your pull requests, or [create
 
 UnrarKit 2.11 requires macOS 12.0 or later on Mac and iOS 15.0 or later on iPhone and iPad.
 
+## Swift Package Manager
+
+In Xcode, choose **File > Add Package Dependencies…**, enter `https://github.com/abbeycode/UnrarKit.git`, and add the `UnrarKit` product to your target. Select the `v2.11` branch. To use a local checkout, choose **Add Local…** and select the repository directory.
+
+To use a neighboring checkout from another `Package.swift`, add `.package(path: "../UnrarKit")` to the package dependencies and `.product(name: "UnrarKit", package: "UnrarKit")` to your target's dependencies.
+
+The package requires Swift tools 6.2 or later. In Swift, import the module and open a RAR file by URL.
+
+```swift
+import UnrarKit
+
+let archive = try URKArchive(url: archiveURL)
+let filenames = try archive.listFilenames()
+```
+
+## Carthage and CocoaPods
+
 If you’re upgrading a Carthage app from 2.10, run `carthage update UnrarKit --use-xcframeworks`. In your app target, replace `Carthage/Build/Mac/UnrarKit.framework` or `Carthage/Build/iOS/UnrarKit.framework` with `Carthage/Build/UnrarKit.xcframework` and select **Embed & Sign**. Remove the old UnrarKit entry from any `carthage copy-frameworks` phase and its input and output file lists.
 
-UnrarKit supports both [CocoaPods](https://cocoapods.org/) and [Carthage](https://github.com/Carthage/Carthage). CocoaPods does not support dynamic framework targets (as of v0.39.0), so in that case, please use Carthage.
+UnrarKit also supports [CocoaPods](https://cocoapods.org/) and [Carthage](https://github.com/Carthage/Carthage). CocoaPods does not support dynamic framework targets (as of v0.39.0), so in that case, please use Carthage.
 
 Cartfile:
 
