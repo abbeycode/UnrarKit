@@ -14,6 +14,8 @@
 #include <memory>
 
 RarHppIgnore
+// The parentheses in (*URKThreadErrorHandler()) are necessary at its use sites.
+#pragma clang diagnostic ignored "-Wredundant-parens"
 #import "rar.hpp"
 #pragma clang diagnostic pop
 
