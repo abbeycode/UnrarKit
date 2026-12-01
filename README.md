@@ -33,7 +33,7 @@ let filenames = try archive.listFilenames()
 
 Add UnrarKit to your Cartfile.
 
-    github "abbeycode/UnrarKit"
+    github "abbeycode/UnrarKit" "v2.11"
 
 Run `carthage update UnrarKit --use-xcframeworks`. Add `Carthage/Build/UnrarKit.xcframework` to your app target and select **Embed & Sign**.
 
