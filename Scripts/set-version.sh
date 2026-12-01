@@ -15,7 +15,6 @@ if [[ $# -ne 1 || ! "$tag" =~ ^([0-9]+)\.([0-9]+)(\.([0-9]+))?(-beta[0-9]*)?$ ]]
 fi
 marketing_version="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.${BASH_REMATCH[4]:-0}"
 
-podspec=UnrarKit.podspec
 framework_plist=Resources/UnrarKit-Info.plist
 plists=("$framework_plist" Resources/UnrarKitResources-Info.plist)
 # A release commit increments the previous build number for both shipping bundles.
@@ -30,15 +29,13 @@ if ! [[ "$previous_build" =~ ^[0-9]+$ ]]; then
 fi
 build_number=$((10#$previous_build + 1))
 
-version_line='^([[:blank:]]*s\.version[[:blank:]]*=[[:blank:]]*)"([^"]+)"$'
-pod_version=$(sed -nE "s/$version_line/\\2/p" "$podspec")
-if [[ -z "$pod_version" ]]; then
-    echo "Missing release version in $podspec" >&2
-    exit 1
-fi
+# The release commit records the full tag. The plists use a numeric version
+# shared by betas and the corresponding final release.
+head_subject=$(git log -1 --format=%s)
+release_subject="Set release version to $tag"
 if "$verify"; then
-    if [[ "$pod_version" != "$tag" ]]; then
-        echo "$podspec declares $pod_version, expected $tag" >&2
+    if [[ "$head_subject" != "$release_subject (build $build_number)" ]]; then
+        echo "Expected release commit '$release_subject (build $build_number)', found '$head_subject'." >&2
         exit 1
     fi
     for plist in "${plists[@]}"; do
@@ -68,19 +65,20 @@ if [[ -z "$notes" ]]; then
 fi
 
 # Tag creation can be retried after the release commit has already succeeded.
-if [[ "$pod_version" != "$tag" ]] || ! ./Scripts/set-version.sh --verify "$tag"; then
+if [[ "$head_subject" == "$release_subject (build $previous_build)" ]]; then
+    ./Scripts/set-version.sh --verify "$tag"
+else
     for plist in "${plists[@]}"; do
         plutil -replace CFBundleShortVersionString -string "$marketing_version" "$plist"
         plutil -replace CFBundleVersion -string "$build_number" "$plist"
     done
-    sed -i '' -E "s/$version_line/\\1\"$tag\"/" "$podspec"
 fi
 
 if ! git diff --quiet HEAD -- Scripts/set-version.sh; then
     echo "Version files updated. Commit the modified set-version.sh before tagging." >&2
     exit 2
 fi
-if ! git diff --quiet HEAD -- "$podspec" "${plists[@]}"; then
-    git commit -m "Set release version to $tag (build $build_number)" -- "$podspec" "${plists[@]}"
+if ! git diff --quiet HEAD -- "${plists[@]}"; then
+    git commit -m "$release_subject (build $build_number)" -- "${plists[@]}"
 fi
 git tag -a "$tag" -m "$notes"

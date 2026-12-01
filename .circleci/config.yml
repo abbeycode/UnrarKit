@@ -24,12 +24,6 @@ workflows:
           filters: *branches-and-release-tags
 
       # Validation
-      - validate-CocoaPods:
-          filters: *branches-and-release-tags
-          requires:
-            - Test - Mac
-            - Test - iOS
-            - Test - Example App
       - validate-Carthage:
           filters: *branches-and-release-tags
           requires:
@@ -44,18 +38,13 @@ workflows:
             - Test - Example App
 
       - publish-github:
-          requires: &validated
-            - validate-CocoaPods
+          requires:
             - validate-Carthage
             - validate-SwiftPM
-          filters: &release-only
+          filters:
             branches:
               ignore: /.*/
             tags: *release-tags
-          context: unrarkit-release
-      - publish-cocoapods:
-          requires: *validated
-          filters: *release-only
           context: unrarkit-release
 
 jobs:
@@ -81,24 +70,6 @@ jobs:
     steps:
       - checkout
       - run: Scripts/ci-analyze.sh -scheme UnrarExample -destination 'generic/platform=iOS Simulator'
-
-  validate-CocoaPods:
-    executor: my-xcode
-    steps:
-      - checkout
-      - run:
-          name: Boot the iOS simulator used by CocoaPods lint
-          command: |
-            simulator_id=$(ruby -rcocoapods -rfourflusher -e '
-              spec = Pod::Specification.from_file("UnrarKit.podspec")
-              simulator = Fourflusher::SimControl.new.simulator(:oldest, :ios, spec.deployment_target(:ios))
-              warn "Booting #{simulator}"
-              puts simulator.id
-            ')
-            xcrun simctl bootstatus "$simulator_id" -b
-      - run:
-          name: Validate - CocoaPods
-          command: ./Scripts/cocoapod-validate.sh
 
   validate-Carthage:
     executor: my-xcode
@@ -144,10 +115,3 @@ jobs:
           command -v gh >/dev/null || brew install gh
           command -v jq >/dev/null || brew install jq
       - run: ./Scripts/push-output.sh github
-
-  publish-cocoapods:
-    executor: my-xcode
-    steps:
-      - checkout:
-          method: full
-      - run: ./Scripts/push-output.sh cocoapods

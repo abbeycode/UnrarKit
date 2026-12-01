@@ -30,7 +30,7 @@ let package = Package(
             publicHeadersPath: ".",
             cxxSettings: unrarSettings + [.disableWarning("everything")]
         ),
-        // Sources/UnrarKit links to the same files as the framework and pod.
+        // Sources/UnrarKit links to the Xcode framework's sources and resources.
         .target(
             name: "UnrarKit",
             dependencies: ["CUnrar"],
