@@ -249,7 +249,7 @@ NS_DESIGNATED_INITIALIZER
     
     if (fileInfo.count == 0) {
         URKLogInfo("No files in archive. Size == 0");
-        return nil;
+        return @0;
     }
         
     return [fileInfo valueForKeyPath:@"@sum.uncompressedSize"];
@@ -1281,25 +1281,21 @@ int CALLBACK AllowCancellationCallbackProc(UINT msg, long UserData, long P1, lon
             *error = nil;
         }
 
-        URKLogDebug("Opening archive");
-        NSError *openFileError = nil;
-        
-        if (![self _unrarOpenFile:self.filename
-                           inMode:mode
-                     withPassword:self.password
-                            error:&openFileError]) {
-            URKLogError("Failed to open archive: %{public}@", openFileError);
-            
-            if (error) {
-                *error = openFileError;
-            }
-            
-            return NO;
-        }
-
         NSError *actionError = nil;
-        
         @try {
+            URKLogDebug("Opening archive");
+            NSError *openFileError = nil;
+            if (![self _unrarOpenFile:self.filename
+                               inMode:mode
+                         withPassword:self.password
+                                error:&openFileError]) {
+                URKLogError("Failed to open archive: %{public}@", openFileError);
+                if (error) {
+                    *error = openFileError;
+                }
+                return NO;
+            }
+
             URKLogDebug("Calling action block");
             action(&actionError);
         }
@@ -1390,7 +1386,7 @@ int CALLBACK AllowCancellationCallbackProc(UINT msg, long UserData, long P1, lon
     self.rarFile = nullptr;
 
     if (self.flags)
-        delete self.flags->ArcName;
+        free(self.flags->ArcName);
     delete self.flags;
     self.flags = nullptr;
     delete self.header;

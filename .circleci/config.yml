@@ -103,6 +103,11 @@ jobs:
           name: Validate - Carthage
           command: |
             if [[ -n "${CIRCLE_TAG:-}" ]]; then
+              framework_version=$(plutil -extract CFBundleShortVersionString raw -o - Resources/UnrarKit-Info.plist)
+              if [[ "$framework_version" != "$CIRCLE_TAG" ]]; then
+                echo "Release tag $CIRCLE_TAG differs from framework version $framework_version" >&2
+                exit 1
+              fi
               mkdir -p release
               ./Scripts/archive-carthage.sh "$PWD/release/UnrarKit.xcframework.zip"
             else

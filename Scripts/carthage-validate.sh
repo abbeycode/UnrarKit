@@ -16,20 +16,7 @@ cd "$validation_dir"
 
 # Consume the checkout as a dependency, including the merge commit on pull requests.
 printf 'git "%s" "%s"\n' "$repo" "$commit" > Cartfile
-build_flags=(--use-xcframeworks --configuration "$configuration" --verbose)
-xcode_major=$(xcodebuild -version | awk '/^Xcode / { print int($2) }')
-if (( xcode_major >= 26 )); then
-    # Carthage selects iOS twice for multiplatform schemes on Xcode 26 and later.
-    # https://github.com/Carthage/Carthage/issues/3399
-    carthage bootstrap "${build_flags[@]}" --platform iOS
-    if [[ -n "${XCODE_XCCONFIG_FILE:-}" ]]; then
-        printf '#include "%s"\n' "$XCODE_XCCONFIG_FILE" > macos.xcconfig
-    fi
-    echo 'SUPPORTED_PLATFORMS = macosx' >> macos.xcconfig
-    XCODE_XCCONFIG_FILE="$PWD/macos.xcconfig" carthage build "${build_flags[@]}" --platform macOS
-else
-    carthage bootstrap "${build_flags[@]}"
-fi
+carthage bootstrap --use-xcframeworks --no-use-binaries --configuration "$configuration" --verbose
 
 framework=Carthage/Build/UnrarKit.xcframework
 for slice in macos-arm64_x86_64 ios-arm64 ios-arm64_x86_64-simulator; do
@@ -40,7 +27,8 @@ for slice in macos-arm64_x86_64 ios-arm64 ios-arm64_x86_64-simulator; do
 done
 
 if [[ -n "$archive" ]]; then
-    ditto -c -k --keepParent "$framework" UnrarKit.xcframework.zip
-    unzip -tq UnrarKit.xcframework.zip
+    ditto --norsrc -c -k --keepParent "$framework" UnrarKit.xcframework.zip
+    unzip -uo -qq UnrarKit.xcframework.zip -d extracted
+    codesign --verify --strict extracted/UnrarKit.xcframework/ios-arm64_x86_64-simulator/UnrarKit.framework
     mv UnrarKit.xcframework.zip "$archive"
 fi

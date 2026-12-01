@@ -16,6 +16,8 @@ I'm always open to improvements, so please submit your pull requests, or [create
 
 UnrarKit 2.11 requires macOS 12.0 or later on Mac and iOS 15.0 or later on iPhone and iPad.
 
+If you’re upgrading a Carthage app from 2.10, run `carthage update UnrarKit --use-xcframeworks`. In your app target, replace `Carthage/Build/Mac/UnrarKit.framework` or `Carthage/Build/iOS/UnrarKit.framework` with `Carthage/Build/UnrarKit.xcframework` and select **Embed & Sign**. Remove the old UnrarKit entry from any `carthage copy-frameworks` phase and its input and output file lists.
+
 UnrarKit supports both [CocoaPods](https://cocoapods.org/) and [Carthage](https://github.com/Carthage/Carthage). CocoaPods does not support dynamic framework targets (as of v0.39.0), so in that case, please use Carthage.
 
 Cartfile:
