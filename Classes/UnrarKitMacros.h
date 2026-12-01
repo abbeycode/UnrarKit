@@ -41,11 +41,14 @@ _Pragma( _stringify( clang diagnostic ignored "-Wreserved-id-macro" ) ) \
 
 
 // iOS 10, macOS 10.12, tvOS 10.0, watchOS 3.0
-#define UNIFIED_LOGGING_SUPPORTED \
-__IPHONE_OS_VERSION_MIN_REQUIRED >= 100000 \
-|| __MAC_OS_X_VERSION_MIN_REQUIRED >= 101200 \
-|| __TV_OS_VERSION_MIN_REQUIRED >= 100000 \
-|| __WATCH_OS_VERSION_MIN_REQUIRED >= 30000
+#if __IPHONE_OS_VERSION_MIN_REQUIRED >= 100000 \
+    || __MAC_OS_X_VERSION_MIN_REQUIRED >= 101200 \
+    || __TV_OS_VERSION_MIN_REQUIRED >= 100000 \
+    || __WATCH_OS_VERSION_MIN_REQUIRED >= 30000
+#define UNIFIED_LOGGING_SUPPORTED 1
+#else
+#define UNIFIED_LOGGING_SUPPORTED 0
+#endif
 
 #if TARGET_OS_IPHONE
 #define SDK_10_13_MAJOR 11
@@ -62,7 +65,7 @@ __IPHONE_OS_VERSION_MIN_REQUIRED >= 100000 \
 // Called from +[UnrarKit initialize] and +[URKArchiveTestCase setUp]
 extern os_log_t unrarkit_log; // Declared in URKArchive.mm
 extern BOOL unrarkitIsAtLeast10_13SDK; // Declared in URKArchive.m
-#define URKLogInit() \
+#define URKLogInit() do { \
     unrarkit_log = os_log_create("com.abbey-code.UnrarKit", "General"); \
     \
     NSOperatingSystemVersion minVersion; \
@@ -70,25 +73,28 @@ extern BOOL unrarkitIsAtLeast10_13SDK; // Declared in URKArchive.m
     minVersion.minorVersion = SDK_10_13_MINOR; \
     minVersion.patchVersion = 0; \
     unrarkitIsAtLeast10_13SDK = [[NSProcessInfo processInfo] isOperatingSystemAtLeastVersion:minVersion]; \
-    URKLogDebug("Is >= 10.13 (or iOS 11): %@", unrarkitIsAtLeast10_13SDK ? @"YES" : @"NO");
+    URKLogDebug("Is >= 10.13 (or iOS 11): %@", unrarkitIsAtLeast10_13SDK ? @"YES" : @"NO"); \
+} while (0)
 
-#define URKLog(format, ...)      os_log(unrarkit_log, format, ##__VA_ARGS__);
-#define URKLogInfo(format, ...)  os_log_info(unrarkit_log, format, ##__VA_ARGS__);
-#define URKLogDebug(format, ...) os_log_debug(unrarkit_log, format, ##__VA_ARGS__);
+#define URKLog(...)      os_log(unrarkit_log, __VA_ARGS__)
+#define URKLogInfo(...)  os_log_info(unrarkit_log, __VA_ARGS__)
+#define URKLogDebug(...) os_log_debug(unrarkit_log, __VA_ARGS__)
 
 
-#define URKLogError(format, ...) \
-    if (unrarkitIsAtLeast10_13SDK) os_log_error(unrarkit_log, format, ##__VA_ARGS__); \
-    else os_log_with_type(unrarkit_log, OS_LOG_TYPE_ERROR, format, ##__VA_ARGS__);
+#define URKLogError(...) do { \
+    if (unrarkitIsAtLeast10_13SDK) os_log_error(unrarkit_log, __VA_ARGS__); \
+    else os_log_with_type(unrarkit_log, OS_LOG_TYPE_ERROR, __VA_ARGS__); \
+} while (0)
 
-#define URKLogFault(format, ...) \
-    if (unrarkitIsAtLeast10_13SDK) os_log_fault(unrarkit_log, format, ##__VA_ARGS__); \
-    else os_log_with_type(unrarkit_log, OS_LOG_TYPE_FAULT, format, ##__VA_ARGS__);
+#define URKLogFault(...) do { \
+    if (unrarkitIsAtLeast10_13SDK) os_log_fault(unrarkit_log, __VA_ARGS__); \
+    else os_log_with_type(unrarkit_log, OS_LOG_TYPE_FAULT, __VA_ARGS__); \
+} while (0)
 
 
 #define URKCreateActivity(name) \
 os_activity_t activity = os_activity_create(name, OS_ACTIVITY_CURRENT, OS_ACTIVITY_FLAG_DEFAULT); \
-os_activity_scope(activity);
+os_activity_scope(activity)
 
 
 #else // Fall back to regular NSLog
@@ -101,26 +107,27 @@ os_activity_scope(activity);
 #define _removeLogFormatTokens(format) [[@format \
     stringByReplacingOccurrencesOfString:@"{public}" withString:@""] \
     stringByReplacingOccurrencesOfString:@"{iec-bytes}" withString:@""]
-#define _nsLogWithoutWarnings(format, ...) \
+#define _nsLogWithoutWarnings(format, ...) do { \
 _Pragma( _stringify( clang diagnostic push ) ) \
 _Pragma( _stringify( clang diagnostic ignored "-Wformat-nonliteral" ) ) \
 _Pragma( _stringify( clang diagnostic ignored "-Wformat-security" ) ) \
 NSLog(_removeLogFormatTokens(format), ##__VA_ARGS__); \
-_Pragma( _stringify( clang diagnostic pop ) )
+_Pragma( _stringify( clang diagnostic pop ) ) \
+} while (0)
 
 // All levels do the same thing
-#define URKLog(format, ...)      _nsLogWithoutWarnings(format, ##__VA_ARGS__);
-#define URKLogInfo(format, ...)  _nsLogWithoutWarnings(format, ##__VA_ARGS__);
-#define URKLogDebug(format, ...) _nsLogWithoutWarnings(format, ##__VA_ARGS__);
-#define URKLogError(format, ...) _nsLogWithoutWarnings(format, ##__VA_ARGS__);
-#define URKLogFault(format, ...) _nsLogWithoutWarnings(format, ##__VA_ARGS__);
+#define URKLog(...)      _nsLogWithoutWarnings(__VA_ARGS__)
+#define URKLogInfo(...)  _nsLogWithoutWarnings(__VA_ARGS__)
+#define URKLogDebug(...) _nsLogWithoutWarnings(__VA_ARGS__)
+#define URKLogError(...) _nsLogWithoutWarnings(__VA_ARGS__)
+#define URKLogFault(...) _nsLogWithoutWarnings(__VA_ARGS__)
 
 // No-op, as no equivalent to Activities exists
 #define URKCreateActivity(name) (void)0
 
 
-#pragma clang diagnostic pop
-
 #endif // UNIFIED_LOGGING_SUPPORTED
+
+#pragma clang diagnostic pop
 
 #endif /* UnrarKitMacros_h */

@@ -5,11 +5,7 @@
 //
 
 #import "NSString+UnrarKit.h"
-#import "UnrarKitMacros.h"
-
-RarHppIgnore
-#import "rar.hpp"
-#pragma clang diagnostic pop
+#include <wchar.h>
 
 @implementation NSString (UnrarKit)
 

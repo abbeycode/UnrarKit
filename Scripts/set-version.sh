@@ -1,65 +1,84 @@
 #!/bin/bash
+# Stamp and tag a release, or verify the metadata committed for a tag.
+set -euo pipefail
 
-# Usage: set-version.sh <version-number>
-#
-# Updates the main plist file, then tags the build in Git, using the release notes from CHANGELOG.md
+cd "$(git rev-parse --show-toplevel)"
+verify=false
+if [[ ${1:-} == --verify ]]; then
+    verify=true
+    shift
+fi
+tag=${1:-}
+if [[ $# -ne 1 || ! "$tag" =~ ^([0-9]+)\.([0-9]+)(\.([0-9]+))?(-beta[0-9]*)?$ ]]; then
+    echo "Usage: $0 [--verify] MAJOR.MINOR[.PATCH][-beta[N]]" >&2
+    exit 1
+fi
+marketing_version="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.${BASH_REMATCH[4]:-0}"
 
-# Colors
-COLOR_OFF='\033[0m'
-RED='\033[0;31m'
-GREEN='\033[0;32m'
-BOLD_YELLOW='\033[1;33m'
+framework_plist=Resources/UnrarKit-Info.plist
+plists=("$framework_plist" Resources/UnrarKitResources-Info.plist)
+# A prepared version may be tagged after additional commits. Its build number
+# is one higher than the build immediately before that version was stamped.
+current_release=$(plutil -extract AbbeyCodeReleaseVersion raw -o - "$framework_plist" 2>/dev/null) || current_release=
+previous=HEAD
+if [[ "$current_release" == "$tag" ]]; then
+    release_entry="<key>AbbeyCodeReleaseVersion</key>[[:space:]]*<string>${tag//./[.]}</string>"
+    stamp=$(git log -1 --format=%H --pickaxe-regex -S"$release_entry" -- "$framework_plist")
+    if [[ -z "$stamp" ]]; then
+        echo "No committed release metadata for $tag in $framework_plist." >&2
+        exit 1
+    fi
+    previous="$stamp^"
+elif "$verify"; then
+    echo "$framework_plist declares release '$current_release', expected '$tag'." >&2
+    exit 1
+fi
+previous_build=$(git show "$previous:$framework_plist" | plutil -extract CFBundleVersion raw -o - -)
+if ! [[ "$previous_build" =~ ^[0-9]+$ ]]; then
+    echo "Expected a numeric build number in $previous:$framework_plist, found '$previous_build'" >&2
+    exit 1
+fi
+build_number=$((10#$previous_build + 1))
 
-# Did this script change since the last commit?
-THIS_FILE_REGEX='.*Scripts/set-version\.sh.*'
-THIS_FILE_CHANGED=$(git status --porcelain --untracked-files=no | grep $THIS_FILE_REGEX | wc -l)
+if "$verify"; then
+    for plist in "${plists[@]}"; do
+        version=$(plutil -extract CFBundleShortVersionString raw -o - "$plist")
+        build=$(plutil -extract CFBundleVersion raw -o - "$plist")
+        release=$(plutil -extract AbbeyCodeReleaseVersion raw -o - "$plist")
+        if [[ "$release" != "$tag" || "$version" != "$marketing_version" || "$build" != "$build_number" ]]; then
+            echo "$plist declares $release, $version ($build), expected $tag, $marketing_version ($build_number)" >&2
+            exit 1
+        fi
+    done
+    exit 0
+fi
 
-# Only continue if the repo has no changes (excluding this script)
-CHANGED_FILE_COUNT=$(git status --porcelain --untracked-files=no | grep -v $THIS_FILE_REGEX | wc -l)
-if [ $CHANGED_FILE_COUNT -gt 0 ]; then
-    echo -e "${RED}Please commit or discard any changes before continuing$COLOR_OFF"
+if ! git diff --quiet HEAD -- . ':(exclude)Scripts/set-version.sh'; then
+    echo "Commit the outstanding changes before preparing a release." >&2
+    exit 1
+fi
+if git show-ref --verify --quiet "refs/tags/$tag"; then
+    echo "Tag $tag already exists." >&2
+    exit 1
+fi
+./Scripts/get-release-notes.py "$tag" --beta-notes-check
+notes=$(./Scripts/get-release-notes.py "$tag")
+if [[ -z "$notes" ]]; then
+    echo "Add release notes for $tag to CHANGELOG.md." >&2
     exit 1
 fi
 
-# Require a single argument to be passed in
-if [ "$#" -ne 1 ]; then
-    echo -e "${RED}Please pass the desired version number as an argument$COLOR_OFF"
-    exit 1
-fi
+for plist in "${plists[@]}"; do
+    plutil -replace AbbeyCodeReleaseVersion -string "$tag" "$plist"
+    plutil -replace CFBundleShortVersionString -string "$marketing_version" "$plist"
+    plutil -replace CFBundleVersion -string "$build_number" "$plist"
+done
 
-./Scripts/get-release-notes.py $1 --beta-notes-check
-
-# Check whether beta notes have been updated. The check passes for first- or non-beta releases
-if [ ! $? -eq 0 ]; then
-    exit 1
-fi
-
-RELEASE_NOTES=$(./Scripts/get-release-notes.py $1)
-if [ -z "$RELEASE_NOTES" ]; then
-    echo -e "${RED}Please add release notes for v$1 into CHANGELOG.md$COLOR_OFF"
-    exit 1
-fi
-
-# Require agvtool for updating the plist versions. Exit if not installed
-if ! [ -x "$(command -v agvtool)" ]; then
-    echo -e "${RED}agvtool not found. Are you running on a Mac?$COLOR_OFF"
+if ! git diff --quiet HEAD -- Scripts/set-version.sh; then
+    echo "Version files updated. Commit the modified set-version.sh before tagging." >&2
     exit 2
 fi
-
-echo -e "${GREEN}Updating version numbers in plist to '$1'..$COLOR_OFF"
-agvtool new-version -all "$1" # CFBundleVersion
-agvtool new-marketing-version "$1" # CFBundleShortVersionString
-
-if [ "$THIS_FILE_CHANGED" -gt 0 ]; then
-    echo -e "${BOLD_YELLOW}Not committing to Git, as this script isn't final. Commit it to continue$COLOR_OFF"
-    exit 2
+if ! git diff --quiet HEAD -- "${plists[@]}"; then
+    git commit -m "Set release version to $tag (build $build_number)" -- "${plists[@]}"
 fi
-
-echo -e "${GREEN}Committing updated plist...$COLOR_OFF"
-git commit -m "Updated plist to v$1" Resources
-
-# Revert changes to other plist files
-git checkout .
-
-echo -e "${GREEN}Tagging build...$COLOR_OFF"
-git tag $1 -m "$RELEASE_NOTES"
+git tag -a "$tag" -m "$notes"

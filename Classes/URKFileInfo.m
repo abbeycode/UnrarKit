@@ -8,6 +8,11 @@
 
 #import "NSString+UnrarKit.h"
 
+// Apple's activity and logging macros expand to C11 declarations.
+#if __has_warning("-Wpre-c11-compat")
+#pragma clang diagnostic ignored "-Wpre-c11-compat"
+#endif
+
 @implementation URKFileInfo
 
 
@@ -32,8 +37,8 @@
         _archiveName = [NSString stringWithUnichars:fileHeader->ArcNameW];
         _uncompressedSize = (long long) fileHeader->UnpSizeHigh << 32 | fileHeader->UnpSize;
         _compressedSize = (long long) fileHeader->PackSizeHigh << 32 | fileHeader->PackSize;
-        _compressionMethod = fileHeader->Method;
-        _hostOS = fileHeader->HostOS;
+        _compressionMethod = (URKCompressionMethod)fileHeader->Method;
+        _hostOS = (URKHostOS)fileHeader->HostOS;
         _timestamp = [self parseDOSDate:fileHeader->FileTime];
         _CRC = fileHeader->FileCRC;
 

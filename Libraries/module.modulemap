@@ -1,0 +1,2 @@
+// The C++ target is linked privately. UnrarKit exposes the DLL API through its own headers.
+module CUnrar {}

@@ -6,6 +6,7 @@
 
 #import "URKArchiveTestCase.h"
 
+#include <sys/stat.h>
 
 @interface URKArchiveTests : URKArchiveTestCase @end
 
@@ -70,6 +71,22 @@
 }
 #endif
 
+- (void)testOpeningArchiveAfterRemoval {
+    NSURL *url = self.testFileURLs[@"Test Archive.rar"];
+    NSError *error = nil;
+    URKArchive *archive = [[URKArchive alloc] initWithURL:url error:&error];
+    XCTAssertNotNil(archive);
+    XCTAssertNil(error);
+
+    XCTAssertTrue([[NSFileManager defaultManager] removeItemAtURL:url error:&error]);
+    XCTAssertNil(error);
+    XCTAssertNil(archive.filename);
+    XCTAssertNil([archive listFilenames:&error]);
+    XCTAssertEqualObjects(error.domain, URKErrorDomain);
+    XCTAssertEqual(error.code, URKErrorCodeArchiveNotFound);
+    XCTAssertFalse(archive.isPasswordProtected);
+}
+
 - (void)testUncompressedSize {
     NSURL *testArchiveURL = self.testFileURLs[@"Test Archive.rar"];
     
@@ -87,6 +104,39 @@
     NSNumber *size = archive.uncompressedSize;
     
     XCTAssertNil(size, @"Uncompressed size of invalid archive should be nil");
+}
+
+- (void)testUncompressedSize_EmptyArchive {
+    URKArchive *archive = [[URKArchive alloc] initWithURL:[self urlOfTestFile:@"Empty Archive.rar"] error:nil];
+    NSError *error = nil;
+    XCTAssertEqualObjects([archive listFilenames:&error], @[]);
+    XCTAssertNil(error);
+    XCTAssertEqualObjects(archive.uncompressedSize, @0);
+}
+
+- (void)testFailedPasswordConversionClosesArchive {
+    NSURL *url = self.testFileURLs[@"Test Archive.rar"];
+    URKArchive *archive = [[URKArchive alloc] initWithURL:url error:nil];
+    archive.password = [@"" stringByPaddingToLength:2048 withString:@"x" startingAtIndex:0];
+
+    NSError *error = nil;
+    XCTAssertNil([archive listFilenames:&error]);
+    XCTAssertEqual(error.code, URKErrorCodeStringConversion);
+
+    struct stat archiveStat = {};
+    XCTAssertEqual(stat(url.fileSystemRepresentation, &archiveStat), 0);
+    NSArray<NSString *> *descriptors = [[NSFileManager defaultManager] contentsOfDirectoryAtPath:@"/dev/fd" error:nil];
+    XCTAssertGreaterThan(descriptors.count, 0U);
+    for (NSString *descriptor in descriptors) {
+        struct stat openFile;
+        if (fstat(descriptor.intValue, &openFile) == 0) {
+            XCTAssertFalse(openFile.st_dev == archiveStat.st_dev && openFile.st_ino == archiveStat.st_ino,
+                           @"Archive is still open on descriptor %@", descriptor);
+        }
+    }
+
+    archive.password = nil;
+    XCTAssertNotNil([archive listFilenames:nil]);
 }
 
 - (void)testCompressedSize {
