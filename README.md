@@ -257,7 +257,7 @@ Used when a Cocoa framework method comes back with an error. There are only a ha
 
 # Publishing a release
 
-CircleCI uses Xcode 27.2 for tests, example app analysis, package validation, and tagged releases. On a version tag such as `2.11`, `2.11.1`, or `2.11-beta2`, the Carthage job builds the release XCFramework for macOS 12.0 and iOS 15.0. Both publishing jobs wait for Carthage and CocoaPods validation to pass.
+CircleCI uses Xcode 27.2 for tests, example app analysis, package validation, and tagged releases. On a version tag such as `2.11`, `2.11.1`, or `2.11-beta2`, the Carthage job builds the release XCFramework for macOS 12.0 and iOS 15.0. Both publishing jobs wait for Carthage, CocoaPods, and SwiftPM validation to pass.
 
 * The GitHub job attaches the validated `UnrarKit.xcframework.zip` to a release with its changelog notes. Beta tags produce prereleases.
 * The CocoaPods job lints the tagged source and submits its podspec to Trunk. GitHub publication can proceed independently if Trunk stops accepting new versions. [CocoaPods Trunk read-only plan](https://blog.cocoapods.org/CocoaPods-Specs-Repo/)

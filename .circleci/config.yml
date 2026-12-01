@@ -36,11 +36,18 @@ workflows:
             - Test - Mac
             - Test - iOS
             - Test - Example App
+      - validate-SwiftPM:
+          filters: *branches-and-release-tags
+          requires:
+            - Test - Mac
+            - Test - iOS
+            - Test - Example App
 
       - publish-github:
           requires: &validated
             - validate-CocoaPods
             - validate-Carthage
+            - validate-SwiftPM
           filters: &release-only
             branches:
               ignore: /.*/
@@ -116,6 +123,16 @@ jobs:
                 root: release
                 paths:
                   - UnrarKit.xcframework.zip
+
+  validate-SwiftPM:
+    executor: my-xcode
+    steps:
+      # SwiftPM uses this checkout as its Git remote.
+      - checkout:
+          method: full
+      - run:
+          name: Validate - SwiftPM
+          command: ./Scripts/spm-validate.sh
 
   publish-github:
     executor: my-xcode
