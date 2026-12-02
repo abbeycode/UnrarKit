@@ -18,6 +18,8 @@ required = {
     ("ios", "simulator"): ("IOSSIMULATOR", ["arm64", "x86_64"]),
     ("ios", "maccatalyst"): ("MACCATALYST", ["arm64", "x86_64"]),
     ("macos", ""): ("MACOS", ["arm64", "x86_64"]),
+    ("xros", ""): ("VISIONOS", ["arm64"]),
+    ("xros", "simulator"): ("VISIONOSSIMULATOR", ["arm64"]),
 }
 for platform, (macho_platform, architectures) in required.items():
     label = " ".join(part for part in platform if part)
@@ -42,3 +44,7 @@ for platform, (macho_platform, architectures) in required.items():
     platforms = re.findall(r"^\s*platform\s+(\S+)$", build_info, re.MULTILINE)
     if platforms != [macho_platform] * len(actual):
         sys.exit(f"{binary} declares {', '.join(platforms)} in its Mach-O headers, expected {macho_platform}")
+    if platform[0] == "xros":
+        minimum_versions = re.findall(r"^\s*minos\s+(\S+)$", build_info, re.MULTILINE)
+        if minimum_versions != ["1.0"] * len(actual):
+            sys.exit(f"{binary} must support visionOS 1.0, found {', '.join(minimum_versions)}")

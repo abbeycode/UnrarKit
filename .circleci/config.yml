@@ -7,6 +7,7 @@ executors:
     resource_class: m4pro.medium
     environment:
       IOS_TEST_DESTINATION: platform=iOS Simulator,name=iPhone 18 Pro,OS=27.2
+      VISIONOS_TEST_DESTINATION: platform=visionOS Simulator,name=Apple Vision Pro,OS=27.2
 
 commands:
   run-test-suite:
@@ -30,6 +31,9 @@ workflows:
       - test-iOS:
           name: Test - iOS
           filters: *branches-and-release-tags
+      - test-visionOS:
+          name: Test - visionOS
+          filters: *branches-and-release-tags
       - test-rigorous:
           name: Rigorous - << matrix.platform >>
           matrix:
@@ -46,6 +50,7 @@ workflows:
           requires:
             - Test - Mac
             - Test - iOS
+            - Test - visionOS
             - Test - Example App
             - test-rigorous
       - validate-SwiftPM:
@@ -53,6 +58,7 @@ workflows:
           requires:
             - Test - Mac
             - Test - iOS
+            - Test - visionOS
             - Test - Example App
             - test-rigorous
 
@@ -88,6 +94,13 @@ jobs:
       - checkout
       - run-test-suite:
           suite: iOS
+
+  test-visionOS:
+    executor: my-xcode
+    steps:
+      - checkout
+      - run-test-suite:
+          suite: visionOS
 
   test-rigorous:
     executor: my-xcode

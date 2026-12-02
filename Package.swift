@@ -21,7 +21,7 @@ let unrarSettings: [CXXSetting] = [
 let package = Package(
     name: "UnrarKit",
     defaultLocalization: "en",
-    platforms: [.macOS(.v12), .iOS(.v15), .macCatalyst(.v15)],
+    platforms: [.macOS(.v12), .iOS(.v15), .macCatalyst(.v15), .visionOS(.v1)],
     products: [
         .library(name: "UnrarKit", targets: ["UnrarKit"])
     ],

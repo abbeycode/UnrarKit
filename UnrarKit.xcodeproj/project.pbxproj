@@ -1102,6 +1102,7 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				MACOSX_DEPLOYMENT_TARGET = 12.0;
+				XROS_DEPLOYMENT_TARGET = 1.0;
 				ONLY_ACTIVE_ARCH = YES;
 				OTHER_CPLUSPLUSFLAGS = (
 					"-DSILENT",
@@ -1113,8 +1114,8 @@
 				/* Carthage discovers SDKs using the scheme's default build configuration. */
 				SUPPORTED_PLATFORMS = "$(UNRARKIT_PLATFORMS_$(CARTHAGE))";
 				SUPPORTS_MACCATALYST = YES;
-				UNRARKIT_PLATFORMS_ = "macosx iphonesimulator iphoneos";
-				UNRARKIT_PLATFORMS_YES = "iphoneos iphonesimulator $(UNRARKIT_MAC_$(ACTION))";
+				UNRARKIT_PLATFORMS_ = "macosx iphonesimulator iphoneos xros xrsimulator";
+				UNRARKIT_PLATFORMS_YES = "iphoneos iphonesimulator xros xrsimulator $(UNRARKIT_MAC_$(ACTION))";
 				UNRARKIT_MAC_archive = macosx;
 				UNRARKIT_MAC_install = macosx;
 			};
@@ -1124,7 +1125,7 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = C55E7E8D15EC44949A525511 /* Project-Release.xcconfig */;
 			buildSettings = {
-				SUPPORTED_PLATFORMS = "macosx iphonesimulator iphoneos";
+				SUPPORTED_PLATFORMS = "macosx iphonesimulator iphoneos xros xrsimulator";
 				SUPPORTS_MACCATALYST = YES;
 			};
 			name = Release;
