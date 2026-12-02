@@ -9,7 +9,7 @@
 * Added Swift Package Manager support for iOS and macOS (Issue #89), inspired by [@xiaotianhu's fork](https://github.com/xiaotianhu/UnrarKit)
 * Removed CocoaPods support. Install UnrarKit with Swift Package Manager or Carthage.
 * Raised the minimum deployment targets to macOS 12.0 and iOS 15.0.
-* Moved Apple builds, package validation, and tagged releases to CircleCI. CircleCI reports XCTest results and can rerun failed test classes on macOS and iOS.
+* Moved Apple builds, package validation, and tagged releases to CircleCI. Each push runs three platform jobs followed by one Carthage and SwiftPM validation job. CircleCI reports XCTest results and can rerun failed test classes on macOS and iOS.
 * Fixed logging macros in unbraced conditionals and restored compiler warnings after importing the public header.
 * Added a Carthage binary installation check that verifies the architectures and platforms in the packaged XCFramework.
 * Added buffered extraction from a listed `URKFileInfo`. Extracting by file info can now skip the filename scan in non-solid, single-volume archives (PRs #92 and #98).

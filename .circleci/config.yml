@@ -10,13 +10,45 @@ executors:
       VISIONOS_TEST_DESTINATION: platform=visionOS Simulator,name=Apple Vision Pro,OS=27.2
 
 commands:
+  prepare-tests:
+    steps:
+      - checkout
+      - run: command -v xcresultparser >/dev/null || brew install xcresultparser
+
   run-test-suite:
     parameters:
       suite:
         type: string
     steps:
-      - run: command -v xcresultparser >/dev/null || brew install xcresultparser
-      - run: circleci testsuite run "<< parameters.suite >>"
+      - run:
+          name: Run << parameters.suite >> tests
+          command: circleci testsuite run "<< parameters.suite >>"
+          when: always
+
+  run-rigorous-tests:
+    parameters:
+      platform:
+        type: enum
+        enum: [macOS, iOS]
+    steps:
+      - run-test-suite:
+          suite: << parameters.platform >>-ASan
+      - run-test-suite:
+          suite: << parameters.platform >>-TSan-UBSan
+      - when:
+          condition:
+            equal: [macOS, << parameters.platform >>]
+          steps:
+            - run:
+                name: Test concurrent extraction on first use under Thread Sanitizer
+                when: always
+                command: |
+                  mkdir -p test-results/first-use
+                  echo 'URKArchiveTests/testMultiThreading' | Scripts/ci-testsuite.sh run macOS-TSan-UBSan test-results/first-use/first-use.xml
+            - store_test_results:
+                path: test-results/first-use
+      - run-test-suite:
+          suite: << parameters.platform >>-GuardMalloc
 
 workflows:
   version: 2
@@ -34,38 +66,18 @@ workflows:
       - test-visionOS:
           name: Test - visionOS
           filters: *branches-and-release-tags
-      - test-rigorous:
-          name: Rigorous - << matrix.platform >>
-          matrix:
-            parameters:
-              platform: [macOS, iOS]
-          filters: *branches-and-release-tags
-      - test-ExampleApp:
-          name: Test - Example App
-          filters: *branches-and-release-tags
 
       # Validation
-      - validate-Carthage:
+      - validate-packages:
           filters: *branches-and-release-tags
           requires:
             - Test - Mac
             - Test - iOS
             - Test - visionOS
-            - Test - Example App
-            - test-rigorous
-      - validate-SwiftPM:
-          filters: *branches-and-release-tags
-          requires:
-            - Test - Mac
-            - Test - iOS
-            - Test - visionOS
-            - Test - Example App
-            - test-rigorous
 
       - publish-github:
           requires:
-            - validate-Carthage
-            - validate-SwiftPM
+            - validate-packages
           filters:
             branches:
               ignore: /.*/
@@ -76,7 +88,7 @@ jobs:
   test-Mac:
     executor: my-xcode
     steps:
-      - checkout
+      - prepare-tests
       - run:
           name: Show macOS and Xcode versions
           command: |
@@ -87,56 +99,33 @@ jobs:
           command: xcrun --sdk macosx clang -fsyntax-only -fno-modules -Wundef -Xclang -verify -IClasses Tests/LoggingMacrosCompileTest.m
       - run-test-suite:
           suite: macOS
+      - run-rigorous-tests:
+          platform: macOS
 
   test-iOS:
     executor: my-xcode
     steps:
-      - checkout
+      - prepare-tests
       - run-test-suite:
           suite: iOS
+      - run:
+          name: Analyze example app
+          command: Scripts/ci-analyze.sh -scheme UnrarExample -destination 'generic/platform=iOS Simulator'
+          when: always
+      - run-rigorous-tests:
+          platform: iOS
 
   test-visionOS:
     executor: my-xcode
     steps:
-      - checkout
+      - prepare-tests
       - run-test-suite:
           suite: visionOS
 
-  test-rigorous:
-    executor: my-xcode
-    parameters:
-      platform:
-        type: string
-    steps:
-      - checkout
-      # Reuse the instrumented builds and report each configuration as its own suite.
-      - run-test-suite:
-          suite: << parameters.platform >>-ASan
-      - run-test-suite:
-          suite: << parameters.platform >>-TSan-UBSan
-      - when:
-          condition:
-            equal: [macOS, << parameters.platform >>]
-          steps:
-            - run:
-                name: Test concurrent extraction on first use under Thread Sanitizer
-                command: |
-                  mkdir -p test-results/first-use
-                  echo 'URKArchiveTests/testMultiThreading' | Scripts/ci-testsuite.sh run macOS-TSan-UBSan test-results/first-use/first-use.xml
-            - store_test_results:
-                path: test-results/first-use
-      - run-test-suite:
-          suite: << parameters.platform >>-GuardMalloc
-
-  test-ExampleApp:
+  validate-packages:
     executor: my-xcode
     steps:
-      - checkout
-      - run: Scripts/ci-analyze.sh -scheme UnrarExample -destination 'generic/platform=iOS Simulator'
-
-  validate-Carthage:
-    executor: my-xcode
-    steps:
+      # SwiftPM uses this checkout as its Git remote.
       - checkout:
           method: full
       - run: brew install carthage
@@ -150,6 +139,10 @@ jobs:
             else
               ./Scripts/carthage-validate.sh
             fi
+      - run:
+          name: Validate - SwiftPM
+          command: ./Scripts/spm-validate.sh
+          when: always
       - when:
           condition: << pipeline.git.tag >>
           steps:
@@ -157,16 +150,6 @@ jobs:
                 root: release
                 paths:
                   - UnrarKit.xcframework.zip
-
-  validate-SwiftPM:
-    executor: my-xcode
-    steps:
-      # SwiftPM uses this checkout as its Git remote.
-      - checkout:
-          method: full
-      - run:
-          name: Validate - SwiftPM
-          command: ./Scripts/spm-validate.sh
 
   publish-github:
     executor: my-xcode
