@@ -276,7 +276,7 @@ On the Apple Vision Pro simulator, CircleCI runs the Complete plan and verifies 
 
 # Publishing a release
 
-CircleCI uses Xcode 27.2 for tests, example app analysis, package validation, and tagged releases. On a version tag such as `2.11.0`, `2.11.1`, or `2.11.0-beta1`, the Carthage job builds the release XCFramework for macOS 12.0, iOS 15.0, Mac Catalyst 15.0, and visionOS 1.0. After Carthage and SwiftPM validation pass, the GitHub job attaches `UnrarKit.xcframework.zip` to the release with its changelog notes. Beta tags produce prereleases.
+CircleCI uses Xcode 27.2 for tests, example app analysis, package validation, and tagged releases. On a version tag such as `2.11.0`, `2.11.1`, or `2.11.0-beta1`, the `validate-packages` job builds the release XCFramework for macOS 12.0, iOS 15.0, Mac Catalyst 15.0, and visionOS 1.0. After Carthage and SwiftPM validation pass, the GitHub job attaches `UnrarKit.xcframework.zip` to the release with its changelog notes. Beta tags produce prereleases.
 
 The GitHub job uses the `unrarkit-release` CircleCI context. Restrict it to this project and trusted release tags. Set `GH_TOKEN` to a token with Contents write access to this repository.
 
