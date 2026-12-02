@@ -19,7 +19,7 @@ import PackageDescription
 
 let package = Package(
     name: "Consumer",
-    platforms: [.macOS(.v12), .iOS(.v15), .macCatalyst(.v15)],
+    platforms: [.macOS(.v12), .iOS(.v15), .macCatalyst(.v15), .visionOS(.v1)],
     dependencies: [.package(url: "../UnrarKit", revision: "$revision")],
     targets: [
         .testTarget(
@@ -39,5 +39,9 @@ xcodebuild -scheme Consumer-Package \
     build-for-testing
 xcodebuild -scheme Consumer-Package \
     -destination 'platform=macOS,variant=Mac Catalyst' \
+    -derivedDataPath "$work_dir/DerivedData" \
+    test
+xcodebuild -scheme Consumer-Package \
+    -destination "${VISIONOS_TEST_DESTINATION:-platform=visionOS Simulator,name=Apple Vision Pro,OS=latest}" \
     -derivedDataPath "$work_dir/DerivedData" \
     test
