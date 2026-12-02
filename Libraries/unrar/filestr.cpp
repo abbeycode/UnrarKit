@@ -1,26 +1,23 @@
 #include "rar.hpp"
 
+// Read text file to std::vector<wchar>
 bool ReadTextFile(
-  const wchar *Name,
-  StringList *List,
+  const std::wstring &Name,
   bool Config,
   bool AbortOnError,
   RAR_CHARSET SrcCharset,
-  bool Unquote,
-  bool SkipComments,
-  bool ExpandEnvStr)
+  std::wstring &DataW,
+  size_t MaxSize)
 {
-  wchar FileName[NM];
-  *FileName=0;
+  std::wstring FileName;
 
-  if (Name!=NULL)
-    if (Config)
-      GetConfigName(Name,FileName,ASIZE(FileName),true,false);
-    else
-      wcsncpyz(FileName,Name,ASIZE(FileName));
+  if (Config)
+    GetConfigName(Name,FileName,true,false);
+  else
+    FileName=Name;
 
   File SrcFile;
-  if (*FileName!=0)
+  if (!FileName.empty())
   {
     bool OpenCode=AbortOnError ? SrcFile.WOpen(FileName):SrcFile.Open(FileName,0);
 
@@ -34,36 +31,37 @@ bool ReadTextFile(
   else
     SrcFile.SetHandleType(FILE_HANDLESTD);
 
-  uint DataSize=0,ReadSize;
+  size_t DataSize=0,ReadSize;
   const int ReadBlock=4096;
 
-  Array<byte> Data(ReadBlock);
+  // byte vector is more convenient than std::string for BOM comparisons below.
+  // bytes are unsigned unlike chars and we need unsigned comparisons.
+  std::vector<byte> Data(ReadBlock);
   while ((ReadSize=SrcFile.Read(&Data[DataSize],ReadBlock))!=0)
   {
     DataSize+=ReadSize;
-    Data.Add(ReadSize); // Always have ReadBlock available for next data.
+    if (MaxSize>0 && Data.size()+ReadBlock>MaxSize)  // Break if can exceed MaxSize on next read.
+      break;
+    Data.resize(DataSize+ReadBlock); // Always have ReadBlock available for next data.
   }
-  // Set to really read size, so we can zero terminate it correctly.
-  Data.Alloc(DataSize);
+  Data.resize(DataSize); // Set to really read size.
 
   int LittleEndian=DataSize>=2 && Data[0]==255 && Data[1]==254 ? 1:0;
   int BigEndian=DataSize>=2 && Data[0]==254 && Data[1]==255 ? 1:0;
   bool Utf8=DataSize>=3 && Data[0]==0xef && Data[1]==0xbb && Data[2]==0xbf;
 
   if (SrcCharset==RCH_DEFAULT)
-    SrcCharset=DetectTextEncoding(&Data[0],DataSize);
-
-  Array<wchar> DataW;
+    SrcCharset=DetectTextEncoding(Data.data(),DataSize);
 
   if (SrcCharset==RCH_DEFAULT || SrcCharset==RCH_OEM || SrcCharset==RCH_ANSI)
   {
-    Data.Push(0); // Zero terminate.
+    Data.push_back(0); // Zero terminate.
 #if defined(_WIN_ALL)
     if (SrcCharset==RCH_OEM)
-      OemToCharA((char *)&Data[0],(char *)&Data[0]);
+      OemToCharA((char *)Data.data(),(char *)Data.data());
 #endif
-    DataW.Alloc(Data.Size());
-    CharToWide((char *)&Data[0],&DataW[0],DataW.Size());
+    DataW.resize(Data.size());
+    CharToWide((char *)Data.data(),&DataW[0],DataW.size());
   }
 
   if (SrcCharset==RCH_UNICODE)
@@ -75,19 +73,42 @@ bool ReadTextFile(
       LittleEndian=1;
     }
     
-    DataW.Alloc(Data.Size()/2+1);
-    size_t End=Data.Size() & ~1; // We need even bytes number for UTF-16.
+    DataW.resize(Data.size()/2);
+    size_t End=Data.size() & ~1; // We need even bytes number for UTF-16.
     for (size_t I=Start;I<End;I+=2)
       DataW[(I-Start)/2]=Data[I+BigEndian]+Data[I+LittleEndian]*256;
-    DataW[(End-Start)/2]=0;
   }
 
   if (SrcCharset==RCH_UTF8)
   {
-    Data.Push(0); // Zero terminate data.
-    DataW.Alloc(Data.Size());
-    UtfToWide((const char *)(Data+(Utf8 ? 3:0)),&DataW[0],DataW.Size());
+    Data.push_back(0); // Zero terminate data.
+    DataW.resize(Data.size());
+    UtfToWide((const char *)(Data.data()+(Utf8 ? 3:0)),&DataW[0],DataW.size());
   }
+
+  // CharToWide and UtfToWide calls above add the excessive trailing 0.
+  // Remove it here.
+  if (!DataW.empty() && DataW.back()==0)
+    DataW.pop_back();
+
+  return true;
+}
+
+
+// Read text file to StringList.
+bool ReadTextFile(
+  const std::wstring &Name,
+  StringList *List,
+  bool Config,
+  bool AbortOnError,
+  RAR_CHARSET SrcCharset,
+  bool Unquote,
+  bool SkipComments,
+  bool ExpandEnvStr)
+{
+  std::wstring DataW;
+  if (!ReadTextFile(Name,Config,AbortOnError,SrcCharset,DataW,0))
+    return false;
 
   wchar *CurStr=&DataW[0];
 
@@ -127,12 +148,11 @@ bool ReadTextFile(
 #if defined(_WIN_ALL)
     if (ExpandEnvStr && *CurStr=='%') // Expand environment variables in Windows.
     {
-      wchar ExpName[NM];
-      *ExpName=0;
-      DWORD Result=ExpandEnvironmentStrings(CurStr,ExpName,ASIZE(ExpName));
-      Expanded=Result!=0 && Result<ASIZE(ExpName);
-      if (Expanded && *ExpName!=0)
+      std::wstring ExpName=CurStr;
+      ExpandEnvironmentStr(ExpName);
+      if (!ExpName.empty())
         List->AddString(ExpName);
+      Expanded=true;
     }
 #endif
     if (!Expanded && *CurStr!=0)

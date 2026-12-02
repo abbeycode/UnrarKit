@@ -82,6 +82,8 @@
         BOOL success = [archive checkDataIntegrityOfFile:firstFilename];
         
         XCTAssertTrue(success, @"Data integrity check failed for %@ in %@", firstFilename, testArchiveName);
+        XCTAssertTrue([archive checkDataIntegrityOfFile:filenames.lastObject]);
+        XCTAssertFalse([archive checkDataIntegrityOfFile:@"absent.txt"]);
     }
 }
 
@@ -99,6 +101,7 @@
     
     BOOL success = [archive checkDataIntegrityOfFile:@"README.md"];
     XCTAssertFalse(success, @"Data integrity check passed for archive with modified CRC");
+    XCTAssertFalse([archive checkDataIntegrityOfFile:@"absent.txt"]);
 }
 
 - (void)testCheckDataIntegrityForFile_ModifiedCRC_IgnoringMismatches {

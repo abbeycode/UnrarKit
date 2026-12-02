@@ -4,23 +4,22 @@
 #define FALSE 0
 #define TRUE  1
 
-#ifdef __EMX__
-  #define INCL_BASE
-#endif
-
 #if defined(RARDLL) && !defined(SILENT)
 #define SILENT
 #endif
 
+
 #include <new>
-
-
-#if defined(_WIN_ALL) || defined(_EMX)
-
-#define LITTLE_ENDIAN
-#define NM  2048
+#include <string>
+#include <vector>
+#include <deque>
+#include <stdexcept> // For std::length_error.
+#include <memory> // For automatic pointers.
+#include <algorithm>
 
 #ifdef _WIN_ALL
+
+#define LITTLE_ENDIAN
 
 
 // We got a report that just "#define STRICT" is incompatible with
@@ -39,8 +38,6 @@
 #define _UNICODE // Set _T() macro to convert from narrow to wide strings.
 #endif
 
-#define WINVER _WIN32_WINNT_WINXP
-#define _WIN32_WINNT _WIN32_WINNT_WINXP
 
 #if !defined(ZIPSFX)
 #define RAR_SMP
@@ -54,38 +51,45 @@
 #pragma comment(lib, "Shlwapi.lib")
 #include <PowrProf.h>
 #pragma comment(lib, "PowrProf.lib")
+#include <psapi.h>
+#pragma comment(lib, "Psapi.lib") // For GetProcessMemoryInfo().
 #include <shellapi.h>
 #include <shlobj.h>
 #include <winioctl.h>
-#include <wincrypt.h>
+#pragma comment(lib, "bcrypt.lib") // For BCryptGenRandom().
+#include <bcrypt.h>
 #include <wchar.h>
 #include <wctype.h>
+#include <Sddl.h>
+#include <ntsecapi.h>
 
 
-#endif // _WIN_ALL
+// For WMI requests.
+#include <comdef.h>
+#include <Wbemidl.h>
+#pragma comment(lib, "wbemuuid.lib")
+
 
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <dos.h>
+#include <direct.h>
+#include <intrin.h>
 
-#if !defined(_EMX) && !defined(_MSC_VER)
-  #include <dir.h>
+// Use SSE only for x86/x64, not ARM Windows.
+#if defined(_M_IX86) || defined(_M_X64)
+  #define USE_SSE
+  #define SSE_ALIGNMENT 16
 #endif
-#ifdef _MSC_VER
-  #if _MSC_VER<1500
-    #define for if (0) ; else for
-  #endif
-  #include <direct.h>
-  #include <intrin.h>
 
-  // Use SSE only for x86/x64, not ARM Windows.
-  #if defined(_M_IX86) || defined(_M_X64)
-    #define USE_SSE
-    #define SSE_ALIGNMENT 16
-  #endif
-#else
-  #include <dirent.h>
-#endif // _MSC_VER
+#ifdef _M_ARM64
+#include <arm_neon.h>
+
+#define USE_NEON
+#define USE_NEON_AES
+#define USE_NEON_CRC32
+#define NEON_ALIGNMENT 16
+#endif
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -98,17 +102,12 @@
 #include <time.h>
 #include <signal.h>
 
-
-#define SAVE_LINKS
-
-#define ENABLE_ACCESS
-
 #define DefConfigName  L"rar.ini"
 #define DefLogName     L"rar.log"
 
 
 #define SPATHDIVIDER L"\\"
-#define CPATHDIVIDER '\\'
+#define CPATHDIVIDER L'\\'
 #define MASKALL      L"*"
 
 #define READBINARY   "rb"
@@ -118,24 +117,12 @@
 #define WRITEBINARY  "wb"
 #define APPENDTEXT   "at"
 
-#if defined(_WIN_ALL)
-  #ifdef _MSC_VER
-    #define _stdfunction __cdecl
-    #define _forceinline __forceinline
-  #else
-    #define _stdfunction _USERENTRY
-    #define _forceinline inline
-  #endif
-#else
-  #define _stdfunction
-  #define _forceinline inline
-#endif
+#define _stdfunction __cdecl
+#define _forceinline __forceinline
 
-#endif // defined(_WIN_ALL) || defined(_EMX)
+#endif // _WIN_ALL
 
 #ifdef _UNIX
-
-#define NM  2048
 
 #include <unistd.h>
 #include <sys/types.h>
@@ -144,7 +131,7 @@
 #if defined(__QNXNTO__)
   #include <sys/param.h>
 #endif
-#if defined(RAR_SMP) && defined(__APPLE__)
+#ifdef _APPLE
   #include <sys/sysctl.h>
 #endif
 #ifndef SFX_MODULE
@@ -157,6 +144,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdarg.h>
+#include <stddef.h> // Needed for ptrdiff_t in some UnRAR source builds.
 #include <string.h>
 #include <ctype.h>
 #include <fcntl.h>
@@ -167,9 +155,27 @@
 #include <utime.h>
 #include <locale.h>
 
+#ifdef __GNUC__
+  #if defined(__i386__) || defined(__x86_64__)
+    #include <x86intrin.h>
+    
+    #define USE_SSE
+    #define SSE_ALIGNMENT 16
+  #endif
+#endif
 
-#ifdef  S_IFLNK
-#define SAVE_LINKS
+#if defined(__aarch64__) && (defined(__ARM_FEATURE_CRYPTO) || defined(__ARM_FEATURE_CRC32))
+#include <arm_neon.h>
+#ifndef _APPLE
+#include <sys/auxv.h>
+#include <asm/hwcap.h>
+#endif
+#ifdef __ARM_FEATURE_CRYPTO
+#define USE_NEON_AES
+#endif
+#ifdef __ARM_FEATURE_CRC32
+#define USE_NEON_CRC32
+#endif
 #endif
 
 #if defined(__linux) || defined(__FreeBSD__)
@@ -177,14 +183,12 @@
 #define USE_LUTIMES
 #endif
 
-#define ENABLE_ACCESS
-
 #define DefConfigName  L".rarrc"
 #define DefLogName     L".rarlog"
 
 
 #define SPATHDIVIDER L"/"
-#define CPATHDIVIDER '/'
+#define CPATHDIVIDER L'/'
 #define MASKALL      L"*"
 
 #define READBINARY   "r"
@@ -214,6 +218,10 @@
   #endif
 #endif
 
+#ifdef __VMS
+# define LITTLE_ENDIAN
+#endif
+
 // Unlike Apple x64, utimensat shall be available in all Apple M1 systems.
 #if _POSIX_C_SOURCE >= 200809L || defined(__APPLE__) && defined(__arm64__)
   #define UNIX_TIME_NS // Nanosecond time precision in Unix.
@@ -221,18 +229,21 @@
 
 #endif // _UNIX
 
-#if 0
-  #define MSGID_INT
-  typedef int MSGID;
-#else
   typedef const wchar* MSGID;
-#endif
 
 #ifndef SSE_ALIGNMENT // No SSE use and no special data alignment is required.
   #define SSE_ALIGNMENT 1
 #endif
 
-#define safebuf static
+// Alignment 16-bit Reed-Solomon coder data. Align to value required
+// for SSE or Neon vector commands or to 16-bit required by coder itself.
+#ifdef USE_SSE
+static constexpr size_t RS16_ALIGNMENT = SSE_ALIGNMENT;
+#elif defined(USE_NEON)
+static constexpr size_t RS16_ALIGNMENT = NEON_ALIGNMENT;
+#else
+static constexpr size_t RS16_ALIGNMENT = 2;
+#endif
 
 // Solaris defines _LITTLE_ENDIAN or _BIG_ENDIAN.
 #if defined(_LITTLE_ENDIAN) && !defined(LITTLE_ENDIAN)
@@ -264,8 +275,8 @@
   #endif
 #endif
 
-#if !defined(BIG_ENDIAN) && defined(_WIN_ALL) || defined(__i386__) || defined(__x86_64__)
-// Allow not aligned integer access, increases speed in some operations.
+#if !defined(BIG_ENDIAN) && defined(_WIN_ALL) || defined(__i386__) || defined(__x86_64__) || defined(__aarch64__)
+// Allow unaligned integer access, increases speed in some operations.
 #define ALLOW_MISALIGNED
 #endif
 
