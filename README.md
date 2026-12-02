@@ -41,7 +41,7 @@ Run `carthage update UnrarKit --use-xcframeworks`. Add `Carthage/Build/UnrarKit.
 
 For Mac Catalyst, use the Swift package or the release XCFramework. To build the XCFramework locally from the current commit, run `./Scripts/archive-carthage.sh`. The resulting `UnrarKit.xcframework.zip` includes Mac Catalyst for Apple silicon and Intel.
 
-For a native visionOS app, use Swift Package Manager, the release XCFramework, or build from source with `carthage update UnrarKit --use-xcframeworks --platform visionOS`. The XCFramework includes arm64 slices for Apple Vision Pro and the visionOS Simulator.
+For a native visionOS app, use Swift Package Manager, the release XCFramework, or build from source with `carthage update UnrarKit --use-xcframeworks --platform visionOS`. The XCFramework includes separate slices for Apple Vision Pro and the visionOS Simulator.
 
 If you’re upgrading from 2.10, replace the old `Carthage/Build/Mac/UnrarKit.framework` or `Carthage/Build/iOS/UnrarKit.framework` reference. Remove the old UnrarKit entry from any `carthage copy-frameworks` phase and its input and output file lists.
 
@@ -268,7 +268,7 @@ xcodebuild test -workspace UnrarKit.xcworkspace -scheme UnrarKit \
 
 CircleCI runs Complete and all three Rigorous configurations on macOS and the iOS simulator. Each has its own XCTest class discovery and JUnit report so failed classes can be rerun. On macOS, CircleCI also starts a fresh Thread Sanitizer process for the concurrent extraction test to exercise UnRAR’s first-use initialization. The Guard Malloc configuration explicitly loads `libgmalloc` into the XCTest process for command-line runs.
 
-On the Apple Vision Pro simulator, CircleCI runs the Complete plan and verifies that a SwiftPM consumer can list and extract an archive.
+On the Apple Vision Pro simulator, CircleCI runs the Complete plan and verifies that a SwiftPM consumer can list and extract an archive. To run those checks locally on a specific simulator, set `VISIONOS_TEST_DESTINATION` to `platform=visionOS Simulator,id=<UDID>`.
 
 # Publishing a release
 

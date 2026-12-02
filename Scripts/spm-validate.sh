@@ -3,6 +3,7 @@
 set -euo pipefail
 
 repo_root=$(cd "$(dirname "$0")/.." && pwd)
+visionos_destination=$(python3 "$repo_root/Scripts/visionos-test-destination.py")
 revision=$(git -C "$repo_root" rev-parse HEAD)
 work_dir=$(mktemp -d)
 trap 'rm -rf "$work_dir"' EXIT
@@ -42,6 +43,6 @@ xcodebuild -scheme Consumer-Package \
     -derivedDataPath "$work_dir/DerivedData" \
     test
 xcodebuild -scheme Consumer-Package \
-    -destination "${VISIONOS_TEST_DESTINATION:-platform=visionOS Simulator,name=Apple Vision Pro,OS=latest}" \
+    -destination "$visionos_destination" \
     -derivedDataPath "$work_dir/DerivedData" \
     test

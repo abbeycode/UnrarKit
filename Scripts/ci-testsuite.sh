@@ -10,7 +10,7 @@ platform=${suite%%-*}
 case "$platform" in
     macOS) destination='platform=macOS,arch=arm64' ;;
     iOS) destination=${IOS_TEST_DESTINATION:-platform=iOS Simulator,name=iPhone 18 Pro,OS=latest} ;;
-    visionOS) destination=${VISIONOS_TEST_DESTINATION:-platform=visionOS Simulator,name=Apple Vision Pro,OS=latest} ;;
+    visionOS) destination=$(python3 Scripts/visionos-test-destination.py) ;;
     *) echo "Unknown suite: $suite" >&2; exit 2 ;;
 esac
 
