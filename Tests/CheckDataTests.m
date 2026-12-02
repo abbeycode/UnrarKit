@@ -95,6 +95,31 @@
     XCTAssertFalse(success, @"Data integrity check passed for non-archive");
 }
 
+- (void)testValidFileBeforeDamagedHeader {
+    // Both payloads are intact. Only the header checksum of second.txt is damaged.
+    NSURL *url = [self urlOfTestFile:@"Damaged Second Header.rar"];
+    NSError *error = nil;
+    URKArchive *archive = [[URKArchive alloc] initWithURL:url error:&error];
+    XCTAssertNil(error);
+    NSData *expected = [@"first\n" dataUsingEncoding:NSUTF8StringEncoding];
+
+    XCTAssertTrue([archive checkDataIntegrityOfFile:@"first.txt"]);
+    XCTAssertEqualObjects([archive extractDataFromFile:@"first.txt" error:&error], expected);
+    XCTAssertNil(error);
+
+    NSMutableData *streamed = [NSMutableData data];
+    XCTAssertTrue([archive extractBufferedDataFromFile:@"first.txt" error:&error action:^(NSData *chunk, CGFloat progress) {
+        [streamed appendData:chunk];
+    }]);
+    XCTAssertNil(error);
+    XCTAssertEqualObjects(streamed, expected);
+
+    XCTAssertFalse([archive checkDataIntegrityOfFile:@"second.txt"]);
+    XCTAssertNil([archive extractDataFromFile:@"second.txt" error:&error]);
+    XCTAssertEqual(error.code, URKErrorCodeBadData);
+    XCTAssertFalse([archive checkDataIntegrity]);
+}
+
 - (void)testCheckDataIntegrityForFile_ModifiedCRC {
     NSURL *testArchiveURL = self.testFileURLs[@"Modified CRC Archive.rar"];
     URKArchive *archive = [[URKArchive alloc] initWithURL:testArchiveURL error:nil];
