@@ -19,7 +19,7 @@ import PackageDescription
 
 let package = Package(
     name: "Consumer",
-    platforms: [.macOS(.v12), .iOS(.v15)],
+    platforms: [.macOS(.v12), .iOS(.v15), .macCatalyst(.v15)],
     dependencies: [.package(url: "../UnrarKit", revision: "$revision")],
     targets: [
         .testTarget(
@@ -37,3 +37,7 @@ xcodebuild -scheme Consumer-Package \
     -destination 'generic/platform=iOS Simulator' \
     -derivedDataPath "$work_dir/DerivedData" \
     build-for-testing
+xcodebuild -scheme Consumer-Package \
+    -destination 'platform=macOS,variant=Mac Catalyst' \
+    -derivedDataPath "$work_dir/DerivedData" \
+    test

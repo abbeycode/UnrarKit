@@ -1112,6 +1112,7 @@
 				OTHER_LDFLAGS = "";
 				/* Carthage discovers SDKs using the scheme's default build configuration. */
 				SUPPORTED_PLATFORMS = "$(UNRARKIT_PLATFORMS_$(CARTHAGE))";
+				SUPPORTS_MACCATALYST = YES;
 				UNRARKIT_PLATFORMS_ = "macosx iphonesimulator iphoneos";
 				UNRARKIT_PLATFORMS_YES = "iphoneos iphonesimulator $(UNRARKIT_MAC_$(ACTION))";
 				UNRARKIT_MAC_archive = macosx;
@@ -1124,6 +1125,7 @@
 			baseConfigurationReference = C55E7E8D15EC44949A525511 /* Project-Release.xcconfig */;
 			buildSettings = {
 				SUPPORTED_PLATFORMS = "macosx iphonesimulator iphoneos";
+				SUPPORTS_MACCATALYST = YES;
 			};
 			name = Release;
 		};

@@ -14,7 +14,7 @@ I'm always open to improvements, so please submit your pull requests, or [create
 
 UnrarKit 2.10 was the final release published to CocoaPods. The last beta published there was `2.10-beta8`. For 2.11, including `2.11.0-beta1`, use [Swift Package Manager](#swift-package-manager) or [Carthage](#carthage).
 
-UnrarKit 2.11 requires macOS 12.0 or later on Mac and iOS 15.0 or later on iPhone and iPad.
+UnrarKit 2.11 supports macOS 12.0+, iOS 15.0+, and Mac Catalyst 15.0+.
 
 ## Swift Package Manager
 
@@ -38,6 +38,8 @@ Add UnrarKit to your Cartfile.
     github "abbeycode/UnrarKit" "v2.11"
 
 Run `carthage update UnrarKit --use-xcframeworks`. Add `Carthage/Build/UnrarKit.xcframework` to your app target and select **Embed & Sign**.
+
+For Mac Catalyst, use the Swift package or the release XCFramework. To build the XCFramework locally from the current commit, run `./Scripts/archive-carthage.sh`. The resulting `UnrarKit.xcframework.zip` includes Mac Catalyst for Apple silicon and Intel.
 
 If you’re upgrading from 2.10, replace the old `Carthage/Build/Mac/UnrarKit.framework` or `Carthage/Build/iOS/UnrarKit.framework` reference. Remove the old UnrarKit entry from any `carthage copy-frameworks` phase and its input and output file lists.
 
@@ -270,7 +272,7 @@ CircleCI runs Complete and all three Rigorous configurations on macOS and the iO
 
 # Publishing a release
 
-CircleCI uses Xcode 27.2 for tests, example app analysis, package validation, and tagged releases. On a version tag such as `2.11.0`, `2.11.1`, or `2.11.0-beta1`, the Carthage job builds the release XCFramework for macOS 12.0 and iOS 15.0. After Carthage and SwiftPM validation pass, the GitHub job attaches `UnrarKit.xcframework.zip` to the release with its changelog notes. Beta tags produce prereleases.
+CircleCI uses Xcode 27.2 for tests, example app analysis, package validation, and tagged releases. On a version tag such as `2.11.0`, `2.11.1`, or `2.11.0-beta1`, the Carthage job builds the release XCFramework for macOS 12.0, iOS 15.0, and Mac Catalyst 15.0. After Carthage and SwiftPM validation pass, the GitHub job attaches `UnrarKit.xcframework.zip` to the release with its changelog notes. Beta tags produce prereleases.
 
 The GitHub job uses the `unrarkit-release` CircleCI context. Restrict it to this project and trusted release tags. Set `GH_TOKEN` to a token with Contents write access to this repository.
 

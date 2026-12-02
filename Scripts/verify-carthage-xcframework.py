@@ -14,11 +14,12 @@ with (bundle / "Info.plist").open("rb") as info:
     }
 
 required = {
-    ("ios", ""): ["arm64"],
-    ("ios", "simulator"): ["arm64", "x86_64"],
-    ("macos", ""): ["arm64", "x86_64"],
+    ("ios", ""): ("IOS", ["arm64"]),
+    ("ios", "simulator"): ("IOSSIMULATOR", ["arm64", "x86_64"]),
+    ("ios", "maccatalyst"): ("MACCATALYST", ["arm64", "x86_64"]),
+    ("macos", ""): ("MACOS", ["arm64", "x86_64"]),
 }
-for platform, architectures in required.items():
+for platform, (macho_platform, architectures) in required.items():
     label = " ".join(part for part in platform if part)
     library = libraries.get(platform)
     if library is None:
@@ -27,7 +28,7 @@ for platform, architectures in required.items():
     if not set(architectures).issubset(advertised):
         sys.exit(f"{label} must advertise {' and '.join(architectures)} in {bundle}/Info.plist")
     framework = bundle / library["LibraryIdentifier"] / library["LibraryPath"]
-    resources = framework / "Resources" if platform[0] == "macos" else framework
+    resources = framework / "Resources" if macho_platform in ("MACOS", "MACCATALYST") else framework
     subprocess.run(["plutil", "-lint", resources / "PrivacyInfo.xcprivacy"], check=True)
     binary = framework / "UnrarKit"
     imports = subprocess.check_output(["xcrun", "nm", "-arch", "all", "-u", binary], text=True)
@@ -36,8 +37,8 @@ for platform, architectures in required.items():
     actual = subprocess.check_output(["xcrun", "lipo", "-archs", binary], text=True).split()
     if set(actual) != advertised:
         sys.exit(f"{binary} contains {' '.join(actual)}, but Info.plist lists {' '.join(sorted(advertised))}")
-    # arm64 is shared by all three SDKs. Check the Mach-O platform for each architecture.
+    # arm64 is shared by all slices. Check the Mach-O platform for each architecture.
     build_info = subprocess.check_output(["xcrun", "vtool", "-show-build", binary], text=True)
     platforms = re.findall(r"^\s*platform\s+(\S+)$", build_info, re.MULTILINE)
-    if platforms != ["".join(platform).upper()] * len(actual):
-        sys.exit(f"{binary} declares {', '.join(platforms)} in its Mach-O headers, expected {label}")
+    if platforms != [macho_platform] * len(actual):
+        sys.exit(f"{binary} declares {', '.join(platforms)} in its Mach-O headers, expected {macho_platform}")
