@@ -11,7 +11,6 @@
 #import "NSString+UnrarKit.h"
 
 #import "zlib.h"
-#include <memory>
 
 RarHppIgnore
 // The parentheses in (*URKThreadErrorHandler()) are necessary at its use sites.
@@ -29,20 +28,13 @@ BOOL unrarkitIsAtLeast10_13SDK;
 
 static NSBundle *resourcesBundle = nil;
 
-// ConvertAttributes caches the process umask with an unsynchronized read and
-// restore. Initialize it once when UnRAR first needs to process file attributes.
-static void prepareUnrarFileAttributes(void) {
-    static dispatch_once_t onceToken;
-    dispatch_once(&onceToken, ^{
-        std::unique_ptr<Archive> archive(new Archive);
-        archive->FileHead.HSType = HSYS_UNIX;
-        archive->ConvertAttributes();
-    });
-}
-
-static int processFileData(HANDLE file, int operation, char *destination) {
-    prepareUnrarFileAttributes();
-    return RARProcessFile(file, operation, destination, NULL);
+// UnRAR 7 returns the thread's accumulated error on header reads and file operations.
+// A callback can open another archive on this thread before the outer operation resumes.
+namespace {
+struct UnrarErrorScope {
+    const ErrorHandler saved = ErrHandler;
+    ~UnrarErrorScope() { ErrHandler = saved; }
+};
 }
 
 typedef enum : NSUInteger {
@@ -585,7 +577,7 @@ NS_DESIGNATED_INITIALIZER
             };
             RARSetCallback(welf.rarFile, AllowCancellationCallbackProc, (long)shouldCancelBlock);
 
-            PFCode = processFileData(welf.rarFile, RAR_EXTRACT, cFilePath);
+            PFCode = RARProcessFile(welf.rarFile, RAR_EXTRACT, cFilePath, NULL);
             if (![welf didReturnSuccessfully:PFCode]) {
                 RARSetCallback(welf.rarFile, NULL, NULL);
                 
@@ -713,7 +705,7 @@ NS_DESIGNATED_INITIALIZER
         RARSetCallback(welf.rarFile, BufferedReadCallbackProc, (long)bufferedReadBlock);
 
         URKLogInfo("Processing file...");
-        int PFCode = processFileData(welf.rarFile, RAR_TEST, NULL);
+        int PFCode = RARProcessFile(welf.rarFile, RAR_TEST, NULL, NULL);
         
         RARSetCallback(welf.rarFile, NULL, NULL);
         
@@ -840,7 +832,7 @@ NS_DESIGNATED_INITIALIZER
                 URKLogDebug("%{public}@ is an empty file, or a directory", info.filename);
                 action(info, [NSData data], &stop);
                 PFCode = RARProcessFile(welf.rarFile, RAR_SKIP, NULL, NULL);
-                if (PFCode != 0) {
+                if (![welf didReturnSuccessfully:PFCode]) {
                     NSString *errorName = nil;
                     [welf assignError:innerError code:(NSInteger)PFCode errorName:&errorName];
                     URKLogError("Error skipping directory: %{public}@ (%d)", errorName, PFCode);
@@ -856,7 +848,7 @@ NS_DESIGNATED_INITIALIZER
             RARSetCallback(welf.rarFile, CallbackProc, (long) &callBackBuffer);
 
             URKLogInfo("Processing file...");
-            PFCode = processFileData(welf.rarFile, RAR_TEST, NULL);
+            PFCode = RARProcessFile(welf.rarFile, RAR_TEST, NULL, NULL);
 
             if (![welf didReturnSuccessfully:PFCode]) {
                 NSString *errorName = nil;
@@ -956,7 +948,7 @@ NS_DESIGNATED_INITIALIZER
         RARSetCallback(welf.rarFile, BufferedReadCallbackProc, (long)bufferedReadBlock);
 
         URKLogDebug("Processing file...");
-        int PFCode = processFileData(welf.rarFile, RAR_TEST, NULL);
+        int PFCode = RARProcessFile(welf.rarFile, RAR_TEST, NULL, NULL);
 
         RARSetCallback(welf.rarFile, NULL, NULL);
 
@@ -989,6 +981,7 @@ NS_DESIGNATED_INITIALIZER
 {
     URKCreateActivity("Checking Password Protection");
 
+    const UnrarErrorScope errorScope;
     @try {
         URKLogDebug("Opening archive");
         
@@ -1044,7 +1037,7 @@ NS_DESIGNATED_INITIALIZER
         URKLogDebug("Opening and processing archive...");
         
         int RHCode = RARReadHeaderEx(welf.rarFile, welf.header);
-        int PFCode = processFileData(welf.rarFile, RAR_TEST, NULL);
+        int PFCode = RARProcessFile(welf.rarFile, RAR_TEST, NULL, NULL);
 
         if ([welf headerContainsErrors:innerError]) {
             if (error.code == ERAR_MISSING_PASSWORD) {
@@ -1124,44 +1117,25 @@ NS_DESIGNATED_INITIALIZER
 
     URKLogInfo("Checking integrity of %{public}@", filePath ? filePath : @"whole archive");
 
-    __block int RHCode = 0;
-    __block int PFCode = 0;
+    __block int code = ERAR_SUCCESS;
 
     __weak URKArchive *welf = self;
 
     NSError *performOnFilesError = nil;
     BOOL wasSuccessful = [self performActionWithArchiveOpen:^(NSError **innerError) {
         URKCreateActivity("Iterating through each file");
-        while (true) {
-            URKFileInfo *fileInfo = nil;
-            [welf readHeader:&RHCode info:&fileInfo];
-            welf.lastFilepath = nil;
-            welf.lastArchivePath = nil;
-            
-            if (RHCode == ERAR_END_ARCHIVE) {
-                RHCode = ERAR_SUCCESS;
-                break;
-            }
-            
-            if (filePath && ![fileInfo.filename isEqualToString:filePath]) continue;
-            
-            if (RHCode != ERAR_SUCCESS) {
-                break;
-            }
-            
-            if ((PFCode = processFileData(welf.rarFile, RAR_TEST, NULL)) != ERAR_SUCCESS) {
-                RHCode = PFCode;
-                break;
-            }
-
-            if (filePath) {
+        while ((code = RARReadHeaderEx(welf.rarFile, welf.header)) == ERAR_SUCCESS) {
+            BOOL matchesFile = filePath && [filePath isEqualToString:[NSString stringWithUnichars:welf.header->FileNameW]];
+            int operation = !filePath || matchesFile ? RAR_TEST : RAR_SKIP;
+            code = RARProcessFile(welf.rarFile, operation, NULL, NULL);
+            if (code != ERAR_SUCCESS || matchesFile) {
                 break;
             }
         }
     } inMode:RAR_OM_EXTRACT error:&performOnFilesError];
     
-    if (RHCode == ERAR_END_ARCHIVE) {
-        RHCode = ERAR_SUCCESS;
+    if (code == ERAR_END_ARCHIVE && !filePath) {
+        code = ERAR_SUCCESS;
     }
     
     if (performOnFilesError) {
@@ -1170,12 +1144,12 @@ NS_DESIGNATED_INITIALIZER
     
     if (!wasSuccessful) {
         URKLogError("Error checking data integrity");
-        if (RHCode == ERAR_SUCCESS) {
-            RHCode = ERAR_UNKNOWN;
+        if (code == ERAR_SUCCESS) {
+            code = ERAR_UNKNOWN;
         }
     }
     
-    return RHCode;
+    return code;
 }
 
 
@@ -1265,6 +1239,7 @@ int CALLBACK AllowCancellationCallbackProc(UINT msg, long UserData, long P1, lon
             *error = nil;
         }
 
+        const UnrarErrorScope errorScope;
         NSError *actionError = nil;
         @try {
             URKLogDebug("Opening archive");
@@ -1326,7 +1301,7 @@ int CALLBACK AllowCancellationCallbackProc(UINT msg, long UserData, long P1, lon
     
     self.flags->ArcName = strdup(path);
     self.flags->OpenMode = (uint)mode;
-    self.flags->OpFlags = self.ignoreCRCMismatches ? ROADOF_KEEPBROKEN : 0;
+    self.flags->OpFlags = ROADOF_SHARED | (self.ignoreCRCMismatches ? ROADOF_KEEPBROKEN : 0);
 
     URKLogDebug("Opening archive %{public}@...", rarFile);
     
@@ -1336,11 +1311,6 @@ int CALLBACK AllowCancellationCallbackProc(UINT msg, long UserData, long P1, lon
         [self assignError:error code:(NSInteger)self.flags->OpenResult errorName:&errorName];
         URKLogError("Error opening archive: %{public}@ (%u)", errorName, self.flags->OpenResult);
         return NO;
-    }
-
-    // Advancing a volume or skipping a solid entry can also convert attributes.
-    if ((self.flags->Flags & ROADF_VOLUME) || (mode == RAR_OM_EXTRACT && (self.flags->Flags & ROADF_SOLID))) {
-        prepareUnrarFileAttributes();
     }
 
     self.lastFilepath = nil;
@@ -1416,6 +1386,12 @@ int CALLBACK AllowCancellationCallbackProc(UINT msg, long UserData, long P1, lon
             return nil;
         }
         if ([entry.filename isEqualToString:filePath]) {
+            // Buffered extraction can deliver bytes from a readable header, but the
+            // operation must still report its checksum error, even for an empty entry.
+            if ([self hasBadCRC:code]) {
+                NSString *errorName = nil;
+                [self assignError:error code:code errorName:&errorName];
+            }
             return entry;
         }
         code = RARProcessFile(self.rarFile, RAR_SKIP, NULL, NULL);
@@ -1453,11 +1429,12 @@ int CALLBACK AllowCancellationCallbackProc(UINT msg, long UserData, long P1, lon
             
             if (shouldStop) {
                 URKLogDebug("iterateAllFileInfo got signal to stop");
-                return;
+                break;
             }
             
             URKLogDebug("Skipping to next file...");
-            if ((PFCode = RARProcessFile(welf.rarFile, RAR_SKIP, NULL, NULL)) != 0) {
+            PFCode = RARProcessFile(welf.rarFile, RAR_SKIP, NULL, NULL);
+            if (![welf didReturnSuccessfully:PFCode]) {
                 NSString *errorName = nil;
                 [welf assignError:innerError code:(NSInteger)PFCode errorName:&errorName];
                 URKLogError("Error skipping to next header file: %{public}@ (%d)", errorName, PFCode);
@@ -1592,6 +1569,16 @@ int CALLBACK AllowCancellationCallbackProc(UINT msg, long UserData, long P1, lon
             URKLogError("If you're seeing this, you should be calling -[URKArchive validatePassword] before attempting to extract from a password-protected archive");
             errorName = @"ERAR_BAD_PASSWORD";
             detail = NSLocalizedStringFromTableInBundle(@"Provided password is incorrect", @"UnrarKit", resourcesBundle, @"Error detail string");
+            break;
+
+        case URKErrorCodeLargeDictionary:
+            errorName = @"ERAR_LARGE_DICT";
+            detail = NSLocalizedStringFromTableInBundle(@"Archive requires a larger decompression dictionary than allowed", @"UnrarKit", resourcesBundle, @"Error detail string");
+            break;
+
+        case URKErrorCodeUserLimit:
+            errorName = @"ERAR_USER_LIMIT";
+            detail = NSLocalizedStringFromTableInBundle(@"Archive operation exceeded a resource limit", @"UnrarKit", resourcesBundle, @"Error detail string");
             break;
 
         default:
@@ -1759,6 +1746,7 @@ int CALLBACK AllowCancellationCallbackProc(UINT msg, long UserData, long P1, lon
     NSParameterAssert(info);
 
     URKLogDebug("Reading RAR header");
+    self.header->FileNameW[0] = L'\0';
     *returnCode = RARReadHeaderEx(self.rarFile, self.header);
     URKLogDebug("Reading file info from RAR header");
     int64_t offset = *returnCode == ERAR_SUCCESS ? URKCurrentFileHeaderOffset(self.rarFile) : -1;
@@ -1778,13 +1766,11 @@ int CALLBACK AllowCancellationCallbackProc(UINT msg, long UserData, long P1, lon
             break;
             
         case ERAR_BAD_DATA:
-            if (self.ignoreCRCMismatches) {
-                URKLogError("Ignoring CRC mismatch in %{public}@", (*info).filename);
-                result = URKReadHeaderLoopActionContinueReading;
-            } else {
-                URKLogError("CRC mismatch when reading %{public}@. To read the archive and ignore CRC mismatches, use -checkDataIntegrityIgnoringCRCMismatches:", (*info).filename);
-                result = URKReadHeaderLoopActionStopReading;
-            }
+            // UnRAR 7 can return the file header together with its checksum error.
+            // Let callers process that entry. RARProcessFile also reports the CRC.
+            result = self.header->FileNameW[0] != L'\0'
+                ? URKReadHeaderLoopActionContinueReading
+                : URKReadHeaderLoopActionStopReading;
             break;
             
         default:

@@ -4,8 +4,7 @@
 static MESSAGE_TYPE MsgStream=MSG_STDOUT;
 static RAR_CHARSET RedirectCharset=RCH_DEFAULT;
 static bool ProhibitInput=false;
-
-const int MaxMsgSize=2*NM+2048;
+static bool ConsoleOutputPresent=false;
 
 static bool StdoutRedirected=false,StderrRedirected=false,StdinRedirected=false;
 
@@ -71,44 +70,47 @@ void ProhibitConsoleInput()
 #ifndef SILENT
 static void cvt_wprintf(FILE *dest,const wchar *fmt,va_list arglist)
 {
-  // This buffer is for format string only, not for entire output,
-  // so it can be short enough.
-  wchar fmtw[1024];
-  PrintfPrepareFmt(fmt,fmtw,ASIZE(fmtw));
+  ConsoleOutputPresent=true;
+  
+  // No need for PrintfPrepareFmt here, vwstrprintf calls it.
+  std::wstring s=vwstrprintf(fmt,arglist);
+
+  // If format string contains \b, this is percent progress and we allow it.
+  // But we reject \b too in arglist.
+  if (wcschr(fmt,L'\b')==nullptr)
+    ReplaceUnsafeChars(s);
+
 #ifdef _WIN_ALL
-  safebuf wchar Msg[MaxMsgSize];
   if (dest==stdout && StdoutRedirected || dest==stderr && StderrRedirected)
   {
     HANDLE hOut=GetStdHandle(dest==stdout ? STD_OUTPUT_HANDLE:STD_ERROR_HANDLE);
-    vswprintf(Msg,ASIZE(Msg),fmtw,arglist);
     DWORD Written;
     if (RedirectCharset==RCH_UNICODE)
-      WriteFile(hOut,Msg,(DWORD)wcslen(Msg)*sizeof(*Msg),&Written,NULL);
+      WriteFile(hOut,s.data(),(DWORD)s.size()*sizeof(s[0]),&Written,NULL);
     else
     {
       // Avoid Unicode for redirect in Windows, it does not work with pipes.
-      safebuf char MsgA[MaxMsgSize];
+      std::string MsgA;
       if (RedirectCharset==RCH_UTF8)
-        WideToUtf(Msg,MsgA,ASIZE(MsgA));
+        WideToUtf(s,MsgA);
       else
-        WideToChar(Msg,MsgA,ASIZE(MsgA));
+        WideToChar(s,MsgA);
       if (RedirectCharset==RCH_DEFAULT || RedirectCharset==RCH_OEM)
-        CharToOemA(MsgA,MsgA); // Console tools like 'more' expect OEM encoding.
+        CharToOemA(&MsgA[0],&MsgA[0]); // Console tools like 'more' expect OEM encoding.
 
       // We already converted \n to \r\n above, so we use WriteFile instead
       // of C library to avoid unnecessary additional conversion.
-      WriteFile(hOut,MsgA,(DWORD)strlen(MsgA),&Written,NULL);
+      WriteFile(hOut,MsgA.data(),(DWORD)MsgA.size(),&Written,NULL);
     }
     return;
   }
   // MSVC2008 vfwprintf writes every character to console separately
   // and it is too slow. We use direct WriteConsole call instead.
-  vswprintf(Msg,ASIZE(Msg),fmtw,arglist);
   HANDLE hOut=GetStdHandle(dest==stderr ? STD_ERROR_HANDLE:STD_OUTPUT_HANDLE);
   DWORD Written;
-  WriteConsole(hOut,Msg,(DWORD)wcslen(Msg),&Written,NULL);
+  WriteConsole(hOut,s.data(),(DWORD)s.size(),&Written,NULL);
 #else
-  vfwprintf(dest,fmtw,arglist);
+  fputws(s.c_str(),dest);
   // We do not use setbuf(NULL) in Unix (see comments in InitConsole).
   fflush(dest);
 #endif
@@ -160,13 +162,11 @@ static void QuitIfInputProhibited()
 }
 
 
-static void GetPasswordText(wchar *Str,uint MaxLength)
+static void GetPasswordText(std::wstring &Str)
 {
-  if (MaxLength==0)
-    return;
   QuitIfInputProhibited();
   if (StdinRedirected)
-    getwstr(Str,MaxLength); // Read from pipe or redirected file.
+    getwstr(Str); // Read from pipe or redirected file.
   else
   {
 #ifdef _WIN_ALL
@@ -175,50 +175,47 @@ static void GetPasswordText(wchar *Str,uint MaxLength)
     GetConsoleMode(hConIn,&ConInMode);
     SetConsoleMode(hConIn,ENABLE_LINE_INPUT); // Remove ENABLE_ECHO_INPUT.
 
+    std::vector<wchar> Buf(MAXPASSWORD);
+    
     // We prefer ReadConsole to ReadFile, so we can read Unicode input.
     DWORD Read=0;
-    ReadConsole(hConIn,Str,MaxLength-1,&Read,NULL);
-    Str[Read]=0;
+    ReadConsole(hConIn,Buf.data(),(DWORD)Buf.size()-1,&Read,NULL);
+    Buf[Read]=0;
+    Str=Buf.data();
+    cleandata(Buf.data(),Buf.size()*sizeof(Buf[0]));
+
     SetConsoleMode(hConIn,ConInMode);
 
-    // If entered password is longer than MAXPASSWORD and truncated,
-    // read its unread part anyway, so it isn't read later as the second
-    // password for -p switch. Low level FlushConsoleInputBuffer doesn't help
+    // 2023.03.12: Previously we checked for presence of "\n" in entered
+    // passwords, supposing that truncated strings do not include it.
+    // We did it to read the rest of excessively long string, so it is not
+    // read later as the second password for -p switch. But this "\n" check
+    // doesn't seem to work in Windows 10 anymore and "\r" is present even
+    // in truncated strings. Also we increased MAXPASSWORD, so it is larger
+    // than MAXPASSWORD_RAR. Thus we removed this check as not working
+    // and not that necessary. Low level FlushConsoleInputBuffer doesn't help
     // for high level ReadConsole, which in line input mode seems to store
     // the rest of string in its own internal buffer.
-    if (wcschr(Str,'\r')==NULL) // If '\r' is missing, the password was truncated.
-      while (true)
-      {
-        wchar Trail[64];
-        DWORD TrailRead=0;
-        // Use ASIZE(Trail)-1 to reserve the space for trailing 0.
-        ReadConsole(hConIn,Trail,ASIZE(Trail)-1,&TrailRead,NULL);
-        Trail[TrailRead]=0;
-        if (TrailRead==0 || wcschr(Trail,'\r')!=NULL)
-          break;
-      }
-
 #else
-    char StrA[MAXPASSWORD*4]; // "*4" for multibyte UTF-8 characters.
-#if defined(_EMX) || defined (__VMS)
-    fgets(StrA,ASIZE(StrA)-1,stdin);
+    std::vector<char> StrA(MAXPASSWORD*4); // "*4" for multibyte UTF-8 characters.
+#ifdef __VMS
+    fgets(StrA.data(),StrA.size()-1,stdin);
 #elif defined(__sun)
-    strncpyz(StrA,getpassphrase(""),ASIZE(StrA));
+    strncpyz(StrA.data(),getpassphrase(""),StrA.size());
 #else
-    strncpyz(StrA,getpass(""),ASIZE(StrA));
+    strncpyz(StrA.data(),getpass(""),StrA.size());
 #endif
-    CharToWide(StrA,Str,MaxLength);
-    cleandata(StrA,sizeof(StrA));
+    CharToWide(StrA.data(),Str);
+    cleandata(StrA.data(),StrA.size()*sizeof(StrA[0]));
 #endif
   }
-  Str[MaxLength-1]=0;
   RemoveLF(Str);
 }
 #endif
 
 
 #ifndef SILENT
-bool GetConsolePassword(UIPASSWORD_TYPE Type,const wchar *FileName,SecPassword *Password)
+bool GetConsolePassword(UIPASSWORD_TYPE Type,const std::wstring &FileName,SecPassword *Password)
 {
   if (!StdinRedirected)
     uiAlarm(UIALARM_QUESTION);
@@ -229,33 +226,33 @@ bool GetConsolePassword(UIPASSWORD_TYPE Type,const wchar *FileName,SecPassword *
       if (Type==UIPASSWORD_GLOBAL)
         eprintf(L"\n%s: ",St(MAskPsw));
       else
-        eprintf(St(MAskPswFor),FileName);
+        eprintf(St(MAskPswFor),FileName.c_str());
 
-    wchar PlainPsw[MAXPASSWORD+1];
-    GetPasswordText(PlainPsw,ASIZE(PlainPsw));
-    if (*PlainPsw==0 && Type==UIPASSWORD_GLOBAL)
+    std::wstring PlainPsw;
+    GetPasswordText(PlainPsw);
+    if (PlainPsw.empty() && Type==UIPASSWORD_GLOBAL)
       return false;
-    if (wcslen(PlainPsw)>=MAXPASSWORD)
+    if (PlainPsw.size()>=MAXPASSWORD)
     {
-      PlainPsw[MAXPASSWORD-1]=0;
+      PlainPsw.erase(MAXPASSWORD-1);
       uiMsg(UIERROR_TRUNCPSW,MAXPASSWORD-1);
     }
     if (!StdinRedirected && Type==UIPASSWORD_GLOBAL)
     {
       eprintf(St(MReAskPsw));
-      wchar CmpStr[MAXPASSWORD];
-      GetPasswordText(CmpStr,ASIZE(CmpStr));
-      if (*CmpStr==0 || wcscmp(PlainPsw,CmpStr)!=0)
+      std::wstring CmpStr;
+      GetPasswordText(CmpStr);
+      if (CmpStr.empty() || PlainPsw!=CmpStr)
       {
         eprintf(St(MNotMatchPsw));
-        cleandata(PlainPsw,sizeof(PlainPsw));
-        cleandata(CmpStr,sizeof(CmpStr));
+        cleandata(&PlainPsw[0],PlainPsw.size()*sizeof(PlainPsw[0]));
+        cleandata(&CmpStr[0],CmpStr.size()*sizeof(CmpStr[0]));
         continue;
       }
-      cleandata(CmpStr,sizeof(CmpStr));
+      cleandata(&CmpStr[0],CmpStr.size()*sizeof(CmpStr[0]));
     }
-    Password->Set(PlainPsw);
-    cleandata(PlainPsw,sizeof(PlainPsw));
+    Password->Set(PlainPsw.c_str());
+    cleandata(&PlainPsw[0],PlainPsw.size()*sizeof(PlainPsw[0]));
     break;
   }
   return true;
@@ -264,14 +261,17 @@ bool GetConsolePassword(UIPASSWORD_TYPE Type,const wchar *FileName,SecPassword *
 
 
 #ifndef SILENT
-bool getwstr(wchar *str,size_t n)
+void getwstr(std::wstring &str)
 {
   // Print buffered prompt title function before waiting for input.
   fflush(stderr);
 
   QuitIfInputProhibited();
 
-  *str=0;
+  str.clear();
+
+  const size_t MaxRead=MAXPATHSIZE; // Large enough to read a file name.
+
 #if defined(_WIN_ALL)
   // fgetws does not work well with non-English text in Windows,
   // so we do not use it.
@@ -279,16 +279,16 @@ bool getwstr(wchar *str,size_t n)
   {
     // fgets does not work well with pipes in Windows in our test.
     // Let's use files.
-    Array<char> StrA(n*4); // Up to 4 UTF-8 characters per wchar_t.
+    std::vector<char> StrA(MaxRead*4);  // Up to 4 UTF-8 characters per wchar_t.
     File SrcFile;
     SrcFile.SetHandleType(FILE_HANDLESTD);
     SrcFile.SetLineInputMode(true);
-    int ReadSize=SrcFile.Read(&StrA[0],StrA.Size()-1);
+    int ReadSize=SrcFile.Read(&StrA[0],StrA.size()-1);
     if (ReadSize<=0)
     {
       // Looks like stdin is a null device. We can enter to infinite loop
-      // calling Ask(), so let's better exit.
-      ErrHandler.Exit(RARX_USERBREAK);
+      // calling Ask() or set an empty password, so let's better exit.
+     ErrHandler.ReadError(L"stdin");
     }
     StrA[ReadSize]=0;
 
@@ -297,22 +297,32 @@ bool getwstr(wchar *str,size_t n)
     // use "chcp" in console. But we avoid OEM to ANSI conversion,
     // because we also want to handle ANSI files redirection correctly,
     // like "rar ... < ansifile.txt".
-    CharToWide(&StrA[0],str,n);
-    cleandata(&StrA[0],StrA.Size()); // We can use this function to enter passwords.
+    CharToWide(&StrA[0],str);
+    cleandata(&StrA[0],StrA.size()); // We can use this function to enter passwords.
   }
   else
   {
+    std::vector<wchar> Buf(MaxRead);  // Up to 4 UTF-8 characters per wchar_t.
+    DWORD SizeToRead=(DWORD)Buf.size()-1;
+
+    // ReadConsole fails in Windows 7 for requested input exceeding 30 KB.
+    // Not certain about Windows 8, so check for Windows 10 here.
+    if (WinNT()<=WNT_W10)
+      SizeToRead=Min(SizeToRead,0x4000);
+
     DWORD ReadSize=0;
-    if (ReadConsole(GetStdHandle(STD_INPUT_HANDLE),str,DWORD(n-1),&ReadSize,NULL)==0)
-      return false;
-    str[ReadSize]=0;
+    if (ReadConsole(GetStdHandle(STD_INPUT_HANDLE),&Buf[0],SizeToRead,&ReadSize,NULL)==0)
+      ErrHandler.ReadError(L"stdin"); // Unknown user input, safer to abort.
+    Buf[ReadSize]=0;
+    str=Buf.data();
   }
 #else
-  if (fgetws(str,n,stdin)==NULL)
-    ErrHandler.Exit(RARX_USERBREAK); // Avoid infinite Ask() loop.
+  std::vector<wchar> Buf(MaxRead);  // Up to 4 UTF-8 characters per wchar_t.
+  if (fgetws(&Buf[0],Buf.size(),stdin)==NULL)
+    ErrHandler.ReadError(L"stdin"); // Avoid infinite Ask() loop.
+  str=Buf.data();
 #endif
   RemoveLF(str);
-  return true;
 }
 #endif
 
@@ -322,85 +332,93 @@ bool getwstr(wchar *str,size_t n)
 // because it might be convenient to press Enter to some not dangerous
 // prompts like "insert disk with next volume". We should call this function
 // again in case of 0 in dangerous prompt such as overwriting file.
-int Ask(const wchar *AskStr)
+int Ask(const std::vector<std::wstring> &Items)
 {
   uiAlarm(UIALARM_QUESTION);
 
-  const int MaxItems=10;
-  wchar Item[MaxItems][40];
-  int ItemKeyPos[MaxItems],NumItems=0;
+  std::vector<uint> ItemsHotPos; // Hotkey positions for request words.
 
-  for (const wchar *NextItem=AskStr;NextItem!=NULL;NextItem=wcschr(NextItem+1,'_'))
+  for (size_t I=0;I<Items.size();I++)
   {
-    wchar *CurItem=Item[NumItems];
-    wcsncpyz(CurItem,NextItem+1,ASIZE(Item[0]));
-    wchar *EndItem=wcschr(CurItem,'_');
-    if (EndItem!=NULL)
-      *EndItem=0;
-    int KeyPos=0,CurKey;
-    while ((CurKey=CurItem[KeyPos])!=0)
+    const std::wstring &CurItem=Items[I];
+
+    uint HotPos=0; // Hotkey position in current word.
+    for (;HotPos<CurItem.size();HotPos++)
     {
-      bool Found=false;
-      for (int I=0;I<NumItems && !Found;I++)
-        if (toupperw(Item[I][ItemKeyPos[I]])==toupperw(CurKey))
-          Found=true;
-      if (!Found && CurKey!=' ')
+      wchar CurKey=toupperw(CurItem[HotPos]); // Character to try as hotkey.
+
+      // Check if current character of current word was already used
+      // as a hotkey in preceding words.
+      bool AlreadyUsed=false;
+      for (uint J=0;J<I && !AlreadyUsed;J++)
+        if (toupperw(Items[J][ItemsHotPos[J]])==CurKey)
+          AlreadyUsed=true;
+
+      // Search until we find an unused character except space, which isn't
+      // suitable for hotkey, or until all characters are verified.
+      if (!AlreadyUsed && CurKey!=' ')
         break;
-      KeyPos++;
     }
-    ItemKeyPos[NumItems]=KeyPos;
-    NumItems++;
+    // Store either the hotkey position or position of trailing 0 if no hotkeys
+    // for current word is available.
+    ItemsHotPos.push_back(HotPos);
   }
 
-  for (int I=0;I<NumItems;I++)
+  uint NumericHotkey=1; // Current numeric hotkey if all alphabetical are already used.
+
+  for (uint I=0;I<Items.size();I++)
   {
-    eprintf(I==0 ? (NumItems>3 ? L"\n":L" "):L", ");
-    int KeyPos=ItemKeyPos[I];
-    for (int J=0;J<KeyPos;J++)
-      eprintf(L"%c",Item[I][J]);
-    eprintf(L"[%c]%ls",Item[I][KeyPos],&Item[I][KeyPos+1]);
+    eprintf(I==0 ? (Items.size()>3 ? L"\n":L" "):L", ");
+    uint HotPos=ItemsHotPos[I];
+    std::wstring CurStr=Items[I];
+    wcslower(CurStr); // In case a localized version has uppercase characters.
+    std::wstring Prefix=CurStr.substr(0,HotPos);
+    eprintf(L"%s",Prefix.c_str()); // Print the part of string before hotkey.
+
+    wchar HotChar=CurStr[HotPos];
+    if (HotChar!=0)
+      eprintf(L"[%c]%ls",toupperw(HotChar),&CurStr[HotPos+1]); // Print hotkey and rest of word.
+    else
+      if (NumericHotkey<10)
+        eprintf(L"[%c]",'0'+NumericHotkey++); // If no hotkey is available for current word, assign a numeric one.
   }
   eprintf(L" ");
-  wchar Str[50];
-  getwstr(Str,ASIZE(Str));
+  std::wstring Str;
+  getwstr(Str);
   wchar Ch=toupperw(Str[0]);
-  for (int I=0;I<NumItems;I++)
-    if (Ch==Item[I][ItemKeyPos[I]])
-      return I+1;
-  return 0;
+
+  NumericHotkey=1;
+  for (uint I=0;I<Items.size();I++)
+  {
+    wchar HotChar=Items[I][ItemsHotPos[I]];
+    if (HotChar==0 && NumericHotkey<10)
+    {
+      if (Ch=='0'+NumericHotkey) // If no hotkey is available for current word, check a numeric one.
+        return I+1;
+      NumericHotkey++; // Go to next numeric hotkey.
+    }
+    else
+      if (Ch==toupperw(HotChar))
+        return I+1;
+  }
+  return 0; // No hotkeys matched.
 }
 #endif
 
 
-static bool IsCommentUnsafe(const wchar *Data,size_t Size)
+void OutComment(const std::wstring &Comment)
 {
-  for (size_t I=0;I<Size;I++)
-    if (Data[I]==27 && Data[I+1]=='[')
-      for (size_t J=I+2;J<Size;J++)
-      {
-        // Return true for <ESC>[{key};"{string}"p used to redefine
-        // a keyboard key on some terminals.
-        if (Data[J]=='\"')
-          return true;
-        if (!IsDigit(Data[J]) && Data[J]!=';')
-          break;
-      }
-  return false;
+  const size_t MaxOutSize=0x400;
+  for (size_t I=0;I<Comment.size();I+=MaxOutSize)
+  {
+    size_t CopySize=Min(MaxOutSize,Comment.size()-I);
+    mprintf(L"%s",Comment.substr(I,CopySize).c_str());
+  }
+  mprintf(L"\n");
 }
 
 
-void OutComment(const wchar *Comment,size_t Size)
+bool IsConsoleOutputPresent()
 {
-  if (IsCommentUnsafe(Comment,Size))
-    return;
-  const size_t MaxOutSize=0x400;
-  for (size_t I=0;I<Size;I+=MaxOutSize)
-  {
-    wchar Msg[MaxOutSize+1];
-    size_t CopySize=Min(MaxOutSize,Size-I);
-    wcsncpy(Msg,Comment+I,CopySize);
-    Msg[CopySize]=0;
-    mprintf(L"%s",Msg);
-  }
-  mprintf(L"\n");
+  return ConsoleOutputPresent;
 }

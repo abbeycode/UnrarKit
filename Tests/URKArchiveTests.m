@@ -327,6 +327,32 @@
 }
 #endif
 
+- (void)testConcurrentLegacyPasswordAndPlainArchiveReads {
+    // RAR 1.5 initializes a per-archive CRC table when it decrypts Test File A.txt.
+    NSURL *legacyURL = [self urlOfTestFile:@"RAR 1.5 Password.rar"];
+    URKArchive *legacy = [[URKArchive alloc] initWithURL:legacyURL password:@"password" error:nil];
+    URKArchive *plain = [[URKArchive alloc] initWithURL:self.testFileURLs[@"Test Archive.rar"] error:nil];
+    NSData *expected = [NSData dataWithContentsOfURL:self.testFileURLs[@"Test File A.txt"]];
+
+    XCTestExpectation *finished = [self expectationWithDescription:@"Plain archive checks finished"];
+    dispatch_semaphore_t ready = dispatch_semaphore_create(0);
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+        dispatch_semaphore_signal(ready);
+        for (NSUInteger i = 0; i < 8; i++) {
+            XCTAssertTrue([plain checkDataIntegrity]);
+        }
+        [finished fulfill];
+    });
+
+    dispatch_semaphore_wait(ready, DISPATCH_TIME_FOREVER);
+    for (NSUInteger i = 0; i < 8; i++) {
+        NSError *error = nil;
+        XCTAssertEqualObjects([legacy extractDataFromFile:@"Test File A.txt" error:&error], expected);
+        XCTAssertNil(error);
+    }
+    [self waitForExpectationsWithTimeout:30 handler:nil];
+}
+
 #if !TARGET_OS_IPHONE
 // Each worker extracts the entire large archive, serially when sharing an instance.
 static const NSTimeInterval concurrentExtractionTimeout = 180;

@@ -54,6 +54,29 @@
     }
 }
 
+- (void)testNestedArchiveErrorDoesNotInterruptIteration
+{
+    URKArchive *archive = [[URKArchive alloc] initWithURL:self.testFileURLs[@"Test Archive.rar"] error:nil];
+    URKArchive *damaged = [[URKArchive alloc] initWithURL:self.testFileURLs[@"Modified CRC Archive.rar"] error:nil];
+    NSArray<NSString *> *expected = [archive listFilenames:nil];
+    XCTAssertGreaterThan(expected.count, 1u);
+
+    NSMutableArray<NSString *> *names = [NSMutableArray array];
+    NSError *error = nil;
+    BOOL success = [archive iterateFileInfo:^(URKFileInfo *info, BOOL *stop) {
+        [names addObject:info.filename];
+        if (names.count == 1) {
+            NSError *nestedError = nil;
+            XCTAssertNil([damaged listFilenames:&nestedError]);
+            XCTAssertEqual(nestedError.code, URKErrorCodeBadData);
+        }
+    } error:&error];
+
+    XCTAssertTrue(success);
+    XCTAssertNil(error);
+    XCTAssertEqualObjects(names, expected);
+}
+
 - (void)testIterateFileInfo_Unicode
 {
     NSSet *expectedFileSet = [self.unicodeFileURLs keysOfEntriesPassingTest:^BOOL(NSString *key, id obj, BOOL *stop) {

@@ -5,6 +5,7 @@
 * Added native visionOS 1.0+ support to the Xcode project, Swift package, and Carthage XCFramework, including the Apple Vision Pro simulator ([PR #130](https://github.com/abbeycode/UnrarKit/pull/130), [@abbeycode](https://github.com/abbeycode)). Thanks to [@chquanquan](https://github.com/chquanquan) for identifying the missing UnRAR target setting in [issue #116](https://github.com/abbeycode/UnrarKit/issues/116).
 * Added an Apple privacy manifest to the Swift package and Carthage framework and removed an unused disk-space API import. ([Issue #114](https://github.com/abbeycode/UnrarKit/issues/114) reported by [@karthik-dr](https://github.com/karthik-dr), [PR #128](https://github.com/abbeycode/UnrarKit/pull/128) by [@abbeycode](https://github.com/abbeycode))
 * Added Mac Catalyst support to the example app, Swift package, and release XCFramework (Issue #109, [PR #127](https://github.com/abbeycode/UnrarKit/pull/127), [@abbeycode](https://github.com/abbeycode)).
+* Updated the bundled UnRAR library to 7.3.2 (7.30 beta 2). ([Issue #126](https://github.com/abbeycode/UnrarKit/issues/126), [PR #129](https://github.com/abbeycode/UnrarKit/pull/129), [@abbeycode](https://github.com/abbeycode))
 * Added Swift Package Manager support for iOS and macOS (Issue #89), inspired by [@xiaotianhu's fork](https://github.com/xiaotianhu/UnrarKit)
 * Removed CocoaPods support. Install UnrarKit with Swift Package Manager or Carthage.
 * Raised the minimum deployment targets to macOS 12.0 and iOS 15.0.

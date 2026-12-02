@@ -4,14 +4,13 @@ import PackageDescription
 // Match the Xcode target's source list. UnRAR includes some .cpp files from
 // other translation units, so compiling the entire directory would duplicate them.
 let unrarSources = [
-    "archive", "arcread", "blake2s", "cmddata", "consio", "crc", "crypt",
+    "archive", "arcread", "blake2s", "cmddata", "consio", "crypt",
     "encname", "errhnd", "extinfo", "extract", "filcreat", "file",
-    "filestr", "find", "getbits", "global", "hash", "headers",
-    "match", "options", "pathfn", "qopen", "rar", "rarvm", "rawread",
-    "rdwrfn", "recvol", "resource", "rijndael", "rs", "rs16", "scantree",
-    "secpassword", "sha1", "sha256", "smallfn", "strfn", "strlist", "system",
-    "threadpool", "timefn", "ui", "unicode", "unpack", "volume"
-].map { "unrar/\($0).cpp" } + ["URKFileFunctions.cpp", "URKFileHeader.cpp", "URKThreadErrorHandler.cpp"]
+    "filestr", "find", "getbits", "hash", "headers", "largepage",
+    "match", "options", "pathfn", "qopen", "rarvm", "rawread", "rdwrfn",
+    "rijndael", "scantree", "secpassword", "sha1", "sha256", "smallfn",
+    "strfn", "strlist", "system", "timefn", "ui", "unicode", "unpack", "volume"
+].map { "unrar/\($0).cpp" } + ["URKCRC.cpp", "URKFileFunctions.cpp", "URKFileHeader.cpp", "URKThreadErrorHandler.cpp"]
 
 let unrarSettings: [CXXSetting] = [
     .define("SILENT"), .define("RARDLL"),

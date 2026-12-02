@@ -5,6 +5,12 @@
 "Archive has a corrupt header" = "Archive has a corrupt header";
 
 /* Error detail string */
+"Archive operation exceeded a resource limit" = "Archive operation exceeded a resource limit";
+
+/* Error detail string */
+"Archive requires a larger decompression dictionary than allowed" = "Archive requires a larger decompression dictionary than allowed";
+
+/* Error detail string */
 "Buffer too small to contain entire comments" = "Buffer too small to contain entire comments";
 
 /* Error detail string */

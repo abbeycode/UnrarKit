@@ -93,6 +93,12 @@ typedef NS_ENUM(NSInteger, URKErrorCode) {
      *  The given password was incorrect
      */
     URKErrorCodeBadPassword = ERAR_BAD_PASSWORD,
+
+    /** The archive requires a decompression dictionary larger than the allowed size. */
+    URKErrorCodeLargeDictionary = ERAR_LARGE_DICT,
+
+    /** The operation exceeded a limit on disk writes, memory allocation, or runtime. */
+    URKErrorCodeUserLimit = ERAR_USER_LIMIT,
     
     /**
      *  No data was returned from the archive
