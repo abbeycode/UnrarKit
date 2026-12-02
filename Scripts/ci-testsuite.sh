@@ -10,6 +10,7 @@ platform=${suite%%-*}
 case "$platform" in
     macOS) destination='platform=macOS,arch=arm64' ;;
     iOS) destination=${IOS_TEST_DESTINATION:-platform=iOS Simulator,name=iPhone 18 Pro,OS=latest} ;;
+    visionOS) destination=$(python3 Scripts/visionos-test-destination.py) ;;
     *) echo "Unknown suite: $suite" >&2; exit 2 ;;
 esac
 
@@ -29,7 +30,7 @@ trap 'rm -rf "$work"' EXIT
 case "$mode" in
     discover)
         # Ask Xcode which tests this scheme actually includes on this platform.
-        # The ordinary suites retain the release static analysis on both platforms.
+        # The ordinary suites retain the release static analysis on each platform.
         if [[ "$suite" == "$platform" ]]; then
             xcode=(Scripts/ci-analyze.sh)
         fi

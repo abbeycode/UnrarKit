@@ -3,6 +3,7 @@
 set -euo pipefail
 
 repo_root=$(cd "$(dirname "$0")/.." && pwd)
+visionos_destination=$(python3 "$repo_root/Scripts/visionos-test-destination.py")
 revision=$(git -C "$repo_root" rev-parse HEAD)
 work_dir=$(mktemp -d)
 trap 'rm -rf "$work_dir"' EXIT
@@ -19,7 +20,7 @@ import PackageDescription
 
 let package = Package(
     name: "Consumer",
-    platforms: [.macOS(.v12), .iOS(.v15), .macCatalyst(.v15)],
+    platforms: [.macOS(.v12), .iOS(.v15), .macCatalyst(.v15), .visionOS(.v1)],
     dependencies: [.package(url: "../UnrarKit", revision: "$revision")],
     targets: [
         .testTarget(
@@ -39,5 +40,9 @@ xcodebuild -scheme Consumer-Package \
     build-for-testing
 xcodebuild -scheme Consumer-Package \
     -destination 'platform=macOS,variant=Mac Catalyst' \
+    -derivedDataPath "$work_dir/DerivedData" \
+    test
+xcodebuild -scheme Consumer-Package \
+    -destination "$visionos_destination" \
     -derivedDataPath "$work_dir/DerivedData" \
     test

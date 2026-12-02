@@ -50,7 +50,7 @@ from pathlib import Path
 print(json.dumps({"1.0.0": Path(sys.argv[1]).as_uri()}))
 PY
 echo 'binary "UnrarKit.json" == 1.0.0' > Cartfile
-carthage update --use-xcframeworks --platform iOS,macOS
+carthage update --use-xcframeworks --platform iOS,macOS,visionOS
 python3 "$repo/Scripts/verify-carthage-xcframework.py" "$framework"
 
 if [[ -n "$archive" ]]; then
