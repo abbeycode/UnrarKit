@@ -2,6 +2,7 @@
 
 ## 2.11.0
 
+* Added an Apple privacy manifest to the Swift package and Carthage framework and removed an unused disk-space API import. ([Issue #114](https://github.com/abbeycode/UnrarKit/issues/114), reported by [@karthik-dr](https://github.com/karthik-dr))
 * Added Swift Package Manager support for iOS and macOS (Issue #89), inspired by [@xiaotianhu's fork](https://github.com/xiaotianhu/UnrarKit)
 * Removed CocoaPods support. Install UnrarKit with Swift Package Manager or Carthage.
 * Raised the minimum deployment targets to macOS 12.0 and iOS 15.0.

@@ -41,6 +41,10 @@ Run `carthage update UnrarKit --use-xcframeworks`. Add `Carthage/Build/UnrarKit.
 
 If you’re upgrading from 2.10, replace the old `Carthage/Build/Mac/UnrarKit.framework` or `Carthage/Build/iOS/UnrarKit.framework` reference. Remove the old UnrarKit entry from any `carthage copy-frameworks` phase and its input and output file lists.
 
+## Privacy manifest
+
+Swift Package Manager and Carthage both include `PrivacyInfo.xcprivacy`. UnrarKit collects no data and does no tracking. It reads file metadata during archive operations in app containers (`C617.1`) and in locations the user grants access to (`3B52.1`). UnrarKit does not query available disk space.
+
 # Example Usage
 
 ```Objective-C
