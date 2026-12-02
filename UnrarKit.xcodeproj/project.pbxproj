@@ -28,7 +28,7 @@
 		7AC29A6C1F83C14D00DA4DE6 /* unicode.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 96853F7718DB722E00B5651B /* unicode.cpp */; };
 		7AC29A6D1F83C15400DA4DE6 /* system.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 96853F7118DB722E00B5651B /* system.cpp */; };
 		7AC29A6F1F83C16D00DA4DE6 /* crypt.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 96853F1618DB722E00B5651B /* crypt.cpp */; };
-		7AC29A701F83C17300DA4DE6 /* crc.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 96853F1418DB722E00B5651B /* crc.cpp */; };
+		7AC29A701F83C17300DA4DE6 /* URKCRC.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 64B045571601416AB60D9B3F /* URKCRC.cpp */; };
 		7AC29A711F83C17900DA4DE6 /* rawread.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 96853F5418DB722E00B5651B /* rawread.cpp */; };
 		7AC29A721F83C1CD00DA4DE6 /* consio.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 96853F1218DB722E00B5651B /* consio.cpp */; };
 		7AC29A731F83C1CD00DA4DE6 /* encname.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 96853F1C18DB722E00B5651B /* encname.cpp */; };
@@ -230,6 +230,7 @@
 		96853F1218DB722E00B5651B /* consio.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = consio.cpp; sourceTree = "<group>"; };
 		96853F1318DB722E00B5651B /* consio.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = consio.hpp; sourceTree = "<group>"; };
 		96853F1418DB722E00B5651B /* crc.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = crc.cpp; sourceTree = "<group>"; };
+		64B045571601416AB60D9B3F /* URKCRC.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = URKCRC.cpp; sourceTree = "<group>"; };
 		96853F1518DB722E00B5651B /* crc.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = crc.hpp; sourceTree = "<group>"; };
 		96853F1618DB722E00B5651B /* crypt.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = crypt.cpp; sourceTree = "<group>"; };
 		96853F1718DB722E00B5651B /* crypt.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = crypt.hpp; sourceTree = "<group>"; };
@@ -487,6 +488,7 @@
 			isa = PBXGroup;
 			children = (
 				80F80FD8B63441E8B2364321 /* URKThreadErrorHandler.cpp */,
+				64B045571601416AB60D9B3F /* URKCRC.cpp */,
 				96853F0518DB722E00B5651B /* unrar */,
 				E0F88B8FF96147AB895471B4 /* URKFileHeader.cpp */,
 				A597FE585B544CCB99CFAF1D /* URKFileHeader.hpp */,
@@ -915,7 +917,7 @@
 				7AC29A6C1F83C14D00DA4DE6 /* unicode.cpp in Sources */,
 				7AC29A6D1F83C15400DA4DE6 /* system.cpp in Sources */,
 				7AC29A6F1F83C16D00DA4DE6 /* crypt.cpp in Sources */,
-				7AC29A701F83C17300DA4DE6 /* crc.cpp in Sources */,
+				7AC29A701F83C17300DA4DE6 /* URKCRC.cpp in Sources */,
 				7AC29A711F83C17900DA4DE6 /* rawread.cpp in Sources */,
 				7AC29A731F83C1CD00DA4DE6 /* encname.cpp in Sources */,
 				7AC29A761F83C1CD00DA4DE6 /* match.cpp in Sources */,
