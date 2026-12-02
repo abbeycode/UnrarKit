@@ -27,7 +27,13 @@ for platform, (macho_platform, architectures) in required.items():
     advertised = set(library["SupportedArchitectures"])
     if not set(architectures).issubset(advertised):
         sys.exit(f"{label} must advertise {' and '.join(architectures)} in {bundle}/Info.plist")
-    binary = bundle / library["LibraryIdentifier"] / library["LibraryPath"] / "UnrarKit"
+    framework = bundle / library["LibraryIdentifier"] / library["LibraryPath"]
+    resources = framework / "Resources" if macho_platform in ("MACOS", "MACCATALYST") else framework
+    subprocess.run(["plutil", "-lint", resources / "PrivacyInfo.xcprivacy"], check=True)
+    binary = framework / "UnrarKit"
+    imports = subprocess.check_output(["xcrun", "nm", "-arch", "all", "-u", binary], text=True)
+    if "_statvfs" in imports.splitlines():
+        sys.exit(f"{binary} imports the unused disk-space API statvfs")
     actual = subprocess.check_output(["xcrun", "lipo", "-archs", binary], text=True).split()
     if set(actual) != advertised:
         sys.exit(f"{binary} contains {' '.join(actual)}, but Info.plist lists {' '.join(sorted(advertised))}")

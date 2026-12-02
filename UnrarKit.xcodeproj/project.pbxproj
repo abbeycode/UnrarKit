@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		C75D53AF305D42A1AA14AE5B /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = FD22F8AEBA004E3683A52EAF /* PrivacyInfo.xcprivacy */; };
 		7A22B1F81F60A2D3004B8050 /* UnrarKit.strings in Resources */ = {isa = PBXBuildFile; fileRef = 7A22B1FA1F60A2D3004B8050 /* UnrarKit.strings */; };
 		7A22B1FB1F60A39E004B8050 /* UnrarKitResources.bundle in Resources */ = {isa = PBXBuildFile; fileRef = 7A22B1EA1F60A05F004B8050 /* UnrarKitResources.bundle */; };
 		7A267F6E1F713B970004EAA6 /* ProgressReportingTests.m in Sources */ = {isa = PBXBuildFile; fileRef = 7A267F6D1F713B970004EAA6 /* ProgressReportingTests.m */; };
@@ -21,7 +22,7 @@
 		7AC29A641F83C0F000DA4DE6 /* pathfn.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 96853F4818DB722E00B5651B /* pathfn.cpp */; };
 		7AC29A651F83C10200DA4DE6 /* smallfn.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 96853F6918DB722E00B5651B /* smallfn.cpp */; };
 		7AC29A671F83C12200DA4DE6 /* file.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 96853F2618DB722E00B5651B /* file.cpp */; };
-		7AC29A681F83C12D00DA4DE6 /* filefn.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 96853F2818DB722E00B5651B /* filefn.cpp */; };
+		7AC29A681F83C12D00DA4DE6 /* URKFileFunctions.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 2C45EA9444264B0CA16796CE /* URKFileFunctions.cpp */; };
 		7AC29A691F83C13600DA4DE6 /* filcreat.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 96853F2418DB722E00B5651B /* filcreat.cpp */; };
 		7AC29A6A1F83C13D00DA4DE6 /* archive.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 96853F0818DB722E00B5651B /* archive.cpp */; };
 		7AC29A6B1F83C14200DA4DE6 /* arcread.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 96853F0A18DB722E00B5651B /* arcread.cpp */; };
@@ -162,6 +163,8 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		FD22F8AEBA004E3683A52EAF /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		2C45EA9444264B0CA16796CE /* URKFileFunctions.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = URKFileFunctions.cpp; sourceTree = "<group>"; };
 		489CFA0E128B5169005DCC2A /* URKArchive.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; lineEnding = 0; path = URKArchive.h; sourceTree = "<group>"; xcLanguageSpecificationIdentifier = xcode.lang.objcpp; };
 		489CFA0F128B5169005DCC2A /* URKArchive.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = URKArchive.mm; sourceTree = "<group>"; };
 		792C3926286DD485003BB308 /* cmdmix.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = cmdmix.cpp; sourceTree = "<group>"; };
@@ -442,6 +445,7 @@
 			children = (
 				7A22B1FA1F60A2D3004B8050 /* UnrarKit.strings */,
 				7A0668ED1FBBAABB00437F5F /* UnrarKitResources-Info.plist */,
+				FD22F8AEBA004E3683A52EAF /* PrivacyInfo.xcprivacy */,
 			);
 			name = UnrarKitResources;
 			path = Resources;
@@ -491,6 +495,7 @@
 				64B045571601416AB60D9B3F /* URKCRC.cpp */,
 				96853F0518DB722E00B5651B /* unrar */,
 				E0F88B8FF96147AB895471B4 /* URKFileHeader.cpp */,
+				2C45EA9444264B0CA16796CE /* URKFileFunctions.cpp */,
 				A597FE585B544CCB99CFAF1D /* URKFileHeader.hpp */,
 			);
 			path = Libraries;
@@ -887,6 +892,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				7A22B1FB1F60A39E004B8050 /* UnrarKitResources.bundle in Resources */,
+				C75D53AF305D42A1AA14AE5B /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -910,7 +916,7 @@
 				7AC29A651F83C10200DA4DE6 /* smallfn.cpp in Sources */,
 				91E1DEFF7131479D82FB9729 /* URKThreadErrorHandler.cpp in Sources */,
 				7AC29A671F83C12200DA4DE6 /* file.cpp in Sources */,
-				7AC29A681F83C12D00DA4DE6 /* filefn.cpp in Sources */,
+				7AC29A681F83C12D00DA4DE6 /* URKFileFunctions.cpp in Sources */,
 				7AC29A691F83C13600DA4DE6 /* filcreat.cpp in Sources */,
 				7AC29A6A1F83C13D00DA4DE6 /* archive.cpp in Sources */,
 				7AC29A6B1F83C14200DA4DE6 /* arcread.cpp in Sources */,

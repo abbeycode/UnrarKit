@@ -6,11 +6,11 @@ import PackageDescription
 let unrarSources = [
     "archive", "arcread", "blake2s", "cmddata", "consio", "crypt",
     "encname", "errhnd", "extinfo", "extract", "filcreat", "file",
-    "filefn", "filestr", "find", "getbits", "hash", "headers", "largepage",
+    "filestr", "find", "getbits", "hash", "headers", "largepage",
     "match", "options", "pathfn", "qopen", "rarvm", "rawread", "rdwrfn",
     "rijndael", "scantree", "secpassword", "sha1", "sha256", "smallfn",
     "strfn", "strlist", "system", "timefn", "ui", "unicode", "unpack", "volume"
-].map { "unrar/\($0).cpp" } + ["URKCRC.cpp", "URKFileHeader.cpp", "URKThreadErrorHandler.cpp"]
+].map { "unrar/\($0).cpp" } + ["URKCRC.cpp", "URKFileFunctions.cpp", "URKFileHeader.cpp", "URKThreadErrorHandler.cpp"]
 
 let unrarSettings: [CXXSetting] = [
     .define("SILENT"), .define("RARDLL"),
