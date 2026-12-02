@@ -16,9 +16,24 @@
 		28AD733F0D9D9553002E5188 /* MainWindow.xib in Resources */ = {isa = PBXBuildFile; fileRef = 28AD733E0D9D9553002E5188 /* MainWindow.xib */; };
 		28D7ACF80DDB3853001CB0EB /* UnrarExampleViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = 28D7ACF70DDB3853001CB0EB /* UnrarExampleViewController.m */; };
 		7A67C2EC1F86D1C400D7FA38 /* UnrarKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 7A67C2ED1F86D1C400D7FA38 /* UnrarKit.framework */; };
+		57549A4C2D521930001BAE5C /* UnrarKit.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 7A67C2ED1F86D1C400D7FA38 /* UnrarKit.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		964547CB1B32026700202B28 /* Test Archive (Password).rar in Resources */ = {isa = PBXBuildFile; fileRef = 964547CA1B32026700202B28 /* Test Archive (Password).rar */; };
 		96CD2C1A18D4D823002D004A /* Default-568h@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 96CD2C1918D4D823002D004A /* Default-568h@2x.png */; };
 /* End PBXBuildFile section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		57549A4D2D521930001BAE5C /* Embed Frameworks */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 10;
+			files = (
+				57549A4C2D521930001BAE5C /* UnrarKit.framework in Embed Frameworks */,
+			);
+			name = "Embed Frameworks";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		1D30AB110D05D00D00671497 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = System/Library/Frameworks/Foundation.framework; sourceTree = SDKROOT; };
@@ -127,6 +142,7 @@
 				1D60588D0D05DD3D006BFB54 /* Resources */,
 				1D60588E0D05DD3D006BFB54 /* Sources */,
 				1D60588F0D05DD3D006BFB54 /* Frameworks */,
+				57549A4D2D521930001BAE5C /* Embed Frameworks */,
 			);
 			buildRules = (
 			);
@@ -279,6 +295,7 @@
 					"-all_load",
 				);
 				SDKROOT = iphoneos;
+				SUPPORTS_MACCATALYST = YES;
 			};
 			name = Debug;
 		};
@@ -322,6 +339,7 @@
 					"-all_load",
 				);
 				SDKROOT = iphoneos;
+				SUPPORTS_MACCATALYST = YES;
 				WARNING_CFLAGS = "-Wno-error=unused-command-line-argument";
 			};
 			name = Release;

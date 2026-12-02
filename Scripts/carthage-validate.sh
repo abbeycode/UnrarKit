@@ -19,8 +19,25 @@ printf 'git "%s" "%s"\n' "$repo" "$commit" > Cartfile
 carthage bootstrap --use-xcframeworks --no-use-binaries --configuration "$configuration" --verbose
 
 framework=Carthage/Build/UnrarKit.xcframework
+# Carthage passes SUPPORTS_MACCATALYST=NO. Archive Catalyst from the same checkout
+# and combine it with Carthage's frameworks and debug symbols for distribution.
+catalyst_archive="$validation_dir/Catalyst.xcarchive"
+xcodebuild archive -project "Carthage/Checkouts/$(basename "$repo" .git)/UnrarKit.xcodeproj" \
+    -scheme UnrarKit -configuration "$configuration" -destination 'generic/platform=macOS,variant=Mac Catalyst' \
+    -archivePath "$catalyst_archive" -derivedDataPath "$validation_dir/DerivedData" \
+    SKIP_INSTALL=NO ONLY_ACTIVE_ARCH=NO
+
+inputs=()
+for slice in "$validation_dir/$framework"/*/UnrarKit.framework; do
+    inputs+=(-framework "$slice")
+    symbols="$(dirname "$slice")/dSYMs/UnrarKit.framework.dSYM"
+    if [[ -d "$symbols" ]]; then inputs+=(-debug-symbols "$symbols"); fi
+done
+xcodebuild -create-xcframework "${inputs[@]}" -archive "$catalyst_archive" -framework UnrarKit.framework \
+    -output "$validation_dir/UnrarKit.xcframework"
+
 zip="$validation_dir/UnrarKit.xcframework.zip"
-ditto --norsrc -c -k --keepParent "$framework" "$zip"
+ditto --norsrc -c -k --keepParent UnrarKit.xcframework "$zip"
 
 # Install the exact ZIP that would be published in a fresh binary-only consumer.
 mkdir binary
