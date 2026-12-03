@@ -759,6 +759,7 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = 7A22B1EF1F60A05F004B8050 /* Build configuration list for PBXNativeTarget "UnrarKitResources" */;
 			buildPhases = (
+				AABBCCDDEE00000000000005 /* Generate bundle version */,
 				7A22B1E61F60A05F004B8050 /* Sources */,
 				7A22B1E71F60A05F004B8050 /* Frameworks */,
 				7A22B1E81F60A05F004B8050 /* Resources */,
@@ -811,9 +812,10 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = 96EA53721B3CB04300F79DC6 /* Build configuration list for PBXNativeTarget "UnrarKit" */;
 			buildPhases = (
+				96EA53581B3CB04300F79DC6 /* Headers */,
+				AABBCCDDEE00000000000004 /* Generate bundle version */,
 				96EA53561B3CB04300F79DC6 /* Sources */,
 				96EA53571B3CB04300F79DC6 /* Frameworks */,
-				96EA53581B3CB04300F79DC6 /* Headers */,
 				96EA53591B3CB04300F79DC6 /* Resources */,
 			);
 			buildRules = (
@@ -902,6 +904,47 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		AABBCCDDEE00000000000004 /* Generate bundle version */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = ();
+			inputPaths = (
+				"$(SRCROOT)/Scripts/xcode-version.py",
+				"$(SRCROOT)/Scripts/release.py",
+				"$(SRCROOT)/Resources/UnrarKit-Info.plist",
+			);
+			name = "Generate bundle version";
+			outputPaths = (
+				"$(DERIVED_FILE_DIR)/Versioned-Info.plist",
+				"$(DERIVED_FILE_DIR)/URKBuildVersion.h",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "exec /usr/bin/python3 -B \"$SCRIPT_INPUT_FILE_0\"\n";
+		};
+		AABBCCDDEE00000000000005 /* Generate bundle version */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = ();
+			inputPaths = (
+				"$(SRCROOT)/Scripts/xcode-version.py",
+				"$(SRCROOT)/Scripts/release.py",
+				"$(SRCROOT)/Resources/UnrarKitResources-Info.plist",
+			);
+			name = "Generate bundle version";
+			outputPaths = (
+				"$(DERIVED_FILE_DIR)/Versioned-Info.plist",
+				"$(DERIVED_FILE_DIR)/URKBuildVersion.h",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "exec /usr/bin/python3 -B \"$SCRIPT_INPUT_FILE_0\"\n";
+		};
+/* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		7A22B1E61F60A05F004B8050 /* Sources */ = {
@@ -1126,7 +1169,7 @@
 				);
 				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
-				INFOPLIST_FILE = "Resources/UnrarKitResources-Info.plist";
+				INFOPLIST_FILE = "$(DERIVED_FILE_DIR)/Versioned-Info.plist";
 				INSTALL_PATH = "$(LOCAL_LIBRARY_DIR)/Bundles";
 				MTL_ENABLE_DEBUG_INFO = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.abbey-code.UnrarKitResources";
@@ -1287,7 +1330,7 @@
 				GCC_WARN_UNDECLARED_SELECTOR = YES;
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
-				INFOPLIST_FILE = "Resources/UnrarKit-Info.plist";
+				INFOPLIST_FILE = "$(DERIVED_FILE_DIR)/Versioned-Info.plist";
 				INSTALL_PATH = "$(LOCAL_LIBRARY_DIR)/Frameworks";
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks @loader_path/Frameworks";
 				MTL_ENABLE_DEBUG_INFO = YES;

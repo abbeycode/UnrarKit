@@ -37,7 +37,7 @@ Add UnrarKit to your Cartfile.
 
     github "abbeycode/UnrarKit" "v2.11"
 
-Run `carthage update UnrarKit --use-xcframeworks`. Add `Carthage/Build/UnrarKit.xcframework` to your app target and select **Embed & Sign**.
+Run `carthage update UnrarKit --use-xcframeworks`. If your Cartfile pins a release, `carthage bootstrap --use-xcframeworks --no-use-binaries` builds it from source with the same version and build number as the published XCFramework. Add `Carthage/Build/UnrarKit.xcframework` to your app target and select **Embed & Sign**.
 
 For Mac Catalyst, use the Swift package or the release XCFramework. To build the XCFramework locally from the current commit, run `./Scripts/archive-carthage.sh`. The resulting `UnrarKit.xcframework.zip` includes Mac Catalyst for Apple silicon and Intel.
 
@@ -291,7 +291,7 @@ The helper creates one local annotated tag on HEAD. Its final `UnrarKit-Build` t
 
 Branch pushes keep the normal CircleCI test and package validation jobs. A release tag runs the platform tests and validates Carthage and SwiftPM with Xcode 27.2. The GitHub job then publishes the tested XCFramework ZIP with the tag's notes. Beta tags produce prereleases. The job uses the `unrarkit-release` CircleCI context with a project-restricted `GH_TOKEN` that has Contents write access.
 
-**Building a release locally.** With the tagged commit checked out, run `URK_RELEASE_TAG="$tag" ./Scripts/archive-carthage.sh`. For a direct Xcode build, run `python3 Scripts/release.py xcconfig "$tag" > /tmp/UnrarKit-version.xcconfig` and pass `-xcconfig /tmp/UnrarKit-version.xcconfig` to `xcodebuild`. The tag object is sufficient even in a shallow clone. The built framework and resource bundle report the full tag in `AbbeyCodeReleaseVersion`, the normalized marketing version in `CFBundleShortVersionString`, and the recorded build in `CFBundleVersion`. Ordinary Xcode builds use `development`, `0.0.0`, and `0`.
+**Building a release locally.** With the tagged commit checked out, run `URK_RELEASE_TAG="$tag" ./Scripts/archive-carthage.sh`. For a direct Xcode build, run `python3 Scripts/release.py xcconfig "$tag" > /tmp/UnrarKit-version.xcconfig` and pass `-xcconfig /tmp/UnrarKit-version.xcconfig` to `xcodebuild`. The tag object is sufficient even in a shallow clone. The built framework and resource bundle report the full tag in `AbbeyCodeReleaseVersion`, the normalized marketing version in `CFBundleShortVersionString`, and the recorded build in `CFBundleVersion`. A Carthage source build reads its release tag from the consumer’s `Cartfile.resolved` and the build number from the annotated tag in Carthage’s local Git cache (or the dependency’s Git checkout with `--use-submodules`). Revision-pinned Carthage builds and ordinary Xcode builds without release settings use `development`, `0.0.0`, and `0`.
 
 **SwiftPM.** The from-source library exports the full tag in `UnrarKitVersionString` and the build number in `UnrarKitVersionNumber`. SwiftPM supplies the tag name through its manifest context. The manifest reads the build trailer from the checkout or the local SwiftPM Git cache. If only the tag name is available, the string retains the tag and the number is zero. Without a unique release tag on the commit (including a vendored copy without its own Git metadata), the symbols report `development` and zero. SwiftPM generates its own resource bundle Info.plist. Earlier releases retain the metadata shipped at their original commits.
 

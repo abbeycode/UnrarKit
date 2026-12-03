@@ -1,5 +1,6 @@
 """Exercise the maintainer's tag commands against a disposable release remote."""
 import os
+import plistlib
 from pathlib import Path
 import subprocess
 import sys
@@ -56,6 +57,36 @@ class ReleaseMetadataTests(unittest.TestCase):
             self.assertFails(*RELEASE, "notes", "2.1")
             self.assertFails(*RELEASE, "tag", "invalid", notes)
             self.assertIn("URK_RELEASE_VERSION = development", self.run_command(*RELEASE, "xcconfig"))
+
+    def test_carthage_source_version(self):
+        project = Path(__file__).resolve().parents[1]
+        with tempfile.TemporaryDirectory() as directory:
+            consumer = Path(directory)
+            checkout = consumer / "Carthage/Checkouts/UnrarKit"
+            checkout.mkdir(parents=True)
+            # Ordinary Carthage checkouts have no .git. Only its cache has the annotation.
+            self.repo = consumer / "Library/Caches/org.carthage.CarthageKit/dependencies/UnrarKit"
+            self.run_command("git", "init", self.repo, cwd=consumer)
+            self.git("config", "user.name", "Release Test")
+            self.git("config", "user.email", "test@example.invalid")
+            self.commit()
+            self.git("tag", "-a", "2.11.0-beta2", "-m", "Notes", "-m", "UnrarKit-Build: 2")
+            resolved = consumer / "Cartfile.resolved"
+            plist, header = consumer / "Info.plist", consumer / "version.h"
+            env = {**os.environ, "HOME": directory, "SRCROOT": str(checkout),
+                   "SCRIPT_INPUT_FILE_2": str(project / "Resources/UnrarKit-Info.plist"),
+                   "SCRIPT_OUTPUT_FILE_0": str(plist), "SCRIPT_OUTPUT_FILE_1": str(header),
+                   "URK_RELEASE_VERSION": "development", "CURRENT_PROJECT_VERSION": "0"}
+            for pin, release, build in [("2.11.0-beta2", "2.11.0-beta2", "2"),
+                                        (self.git("rev-parse", "HEAD").strip(), "development", "0")]:
+                resolved.write_text(f'github "abbeycode/UnrarKit" "{pin}"\n')
+                subprocess.run([sys.executable, "-B", project / "Scripts/xcode-version.py"], check=True, env=env)
+                self.assertEqual(header.read_text(), f"#define URK_BUILD {build}\n#define URK_RELEASE {release}\n")
+                info = plistlib.loads(plist.read_bytes())
+                expected = (["$(URK_RELEASE_VERSION)", "$(MARKETING_VERSION)", "$(CURRENT_PROJECT_VERSION)"]
+                            if release == "development" else [release, "2.11.0", build])
+                self.assertEqual([info[key] for key in ["AbbeyCodeReleaseVersion", "CFBundleShortVersionString",
+                                                        "CFBundleVersion"]], expected)
 
     def commit(self):
         self.git("commit", "--allow-empty", "-m", "Test revision")

@@ -15,8 +15,8 @@ def marketing_version(tag, historical=False):
         return ".".join(str(int(part or 0)) for part in match.groups())
 
 
-def git(*args):
-    return subprocess.check_output(["git", *args], text=True).rstrip("\n")
+def git(*args, repository=None):
+    return subprocess.check_output(["git", *args], cwd=repository, text=True).rstrip("\n")
 
 
 def create(tag, version, notes):
@@ -40,13 +40,17 @@ def create(tag, version, notes):
                    input=f"{notes.strip()}\n\n{TRAILER}: {build}\n", text=True, check=True)
 
 
-def metadata(tag):
+def metadata(tag, repository=None, verify_head=True):
     ref = f"refs/tags/{tag}"
-    if git("cat-file", "-t", ref) != "tag" or git("rev-parse", ref + "^{commit}") != git("rev-parse", "HEAD"):
-        sys.exit(f"Expected an annotated tag {tag} pointing to HEAD")
+    if git("cat-file", "-t", ref, repository=repository) != "tag":
+        sys.exit(f"Expected annotated tag {tag}")
+    if verify_head:
+        commit = git("rev-parse", ref + "^{commit}", repository=repository)
+        if commit != git("rev-parse", "HEAD", repository=repository):
+            sys.exit(f"Expected an annotated tag {tag} pointing to HEAD")
     # Read the original message to preserve Markdown line breaks in the notes.
-    message = git("cat-file", "tag", ref).split("\n\n", 1)[1]
-    signature = git("for-each-ref", "--format=%(contents:signature)", ref)
+    message = git("cat-file", "tag", ref, repository=repository).split("\n\n", 1)[1]
+    signature = git("for-each-ref", "--format=%(contents:signature)", ref, repository=repository)
     if signature and message.endswith(signature):
         message = message[:-len(signature)].rstrip()
     match = re.fullmatch(rf"(.+)\n\n{TRAILER}: ([1-9][0-9]*)\s*", message, re.S)

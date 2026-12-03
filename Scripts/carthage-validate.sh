@@ -15,11 +15,13 @@ trap 'rm -rf "$validation_dir"' EXIT
 version_config="$validation_dir/Version.xcconfig"
 tag=${CIRCLE_TAG:-${URK_RELEASE_TAG:-}}
 python3 "$repo/Scripts/release.py" xcconfig ${tag:+"$tag"} > "$version_config"
-export XCODE_XCCONFIG_FILE="$version_config"
+# Use the same resolved tag as a source consumer. The expected settings above
+# are for post-build verification only.
+unset XCODE_XCCONFIG_FILE CIRCLE_TAG URK_RELEASE_TAG
 cd "$validation_dir"
 
 # Consume the checkout as a dependency, including the merge commit on pull requests.
-printf 'git "%s" "%s"\n' "$repo" "$commit" > Cartfile
+printf 'git "%s" "%s"\n' "$repo" "${tag:-$commit}" > Cartfile
 carthage bootstrap --use-xcframeworks --no-use-binaries --configuration "$configuration" --verbose
 
 framework=Carthage/Build/UnrarKit.xcframework
