@@ -30,6 +30,8 @@ class ReleaseMetadataTests(unittest.TestCase):
             tag = "2.0.0-beta5"
             self.assertFails(*RELEASE, "tag", tag, notes)
             self.commit()
+            self.git("tag", "ci-verified")
+            self.git("push", "origin", "refs/tags/ci-verified")
             commit = self.git("rev-parse", "HEAD")
             self.run_command(*RELEASE, "tag", tag, notes)
             self.assertEqual(self.git("rev-parse", "HEAD"), commit)

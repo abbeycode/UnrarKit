@@ -23,19 +23,20 @@ def create(tag, version, notes):
     # Peeled refs identify the commit behind an annotated tag. SwiftPM's
     # currentTag cannot distinguish two releases pointing to the same commit.
     refs = git("ls-remote", "--tags", "origin")
-    tags = {}
+    tags = set()
+    head = git("rev-parse", "HEAD")
     for line in refs.splitlines():
         oid, name = line.split("\trefs/tags/")
-        tags[name[:-3] if name.endswith("^{}") else name] = oid
+        name = name[:-3] if name.endswith("^{}") else name
+        tags.add(name)
+        if oid == head and marketing_version(name):
+            sys.exit(f"SwiftPM needs one release tag per commit. HEAD already has release tag {name} on origin.")
     if tag in tags:
         sys.exit(f"Release tag {tag} already exists on origin")
-    head = git("rev-parse", "HEAD")
-    if head in tags.values():
-        sys.exit("SwiftPM needs an unambiguously tagged release commit. HEAD already has a tag on origin.")
     build = 1 + sum(marketing_version(name, historical=True) == version for name in tags)
     if not notes.strip() or re.search(rf"^{TRAILER}:", notes, re.I | re.M):
         sys.exit(f"Supply nonempty release notes without a {TRAILER} trailer")
-    subprocess.run(["git", "tag", "-a", tag, "-F", "-", "--cleanup=verbatim"],
+    subprocess.run(["git", "tag", "-a", "-F", "-", "--cleanup=verbatim", tag, head],
                    input=f"{notes.strip()}\n\n{TRAILER}: {build}\n", text=True, check=True)
 
 
