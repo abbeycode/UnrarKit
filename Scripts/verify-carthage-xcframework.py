@@ -1,5 +1,6 @@
 """Check the slices a Carthage consumer can select from UnrarKit.xcframework."""
 
+import ctypes
 import plistlib
 import re
 import subprocess
@@ -7,6 +8,12 @@ import sys
 from pathlib import Path
 
 bundle = Path(sys.argv[1])
+settings = dict(line.split(" = ") for line in Path(sys.argv[2]).read_text().splitlines())
+expected = {
+    "AbbeyCodeReleaseVersion": settings["URK_RELEASE_VERSION"],
+    "CFBundleShortVersionString": settings["MARKETING_VERSION"],
+    "CFBundleVersion": settings["CURRENT_PROJECT_VERSION"],
+}
 with (bundle / "Info.plist").open("rb") as info:
     libraries = {
         (lib["SupportedPlatform"], lib.get("SupportedPlatformVariant", "")): lib
@@ -32,7 +39,22 @@ for platform, (macho_platform, architectures) in required.items():
     framework = bundle / library["LibraryIdentifier"] / library["LibraryPath"]
     resources = framework / "Resources" if macho_platform in ("MACOS", "MACCATALYST") else framework
     subprocess.run(["plutil", "-lint", resources / "PrivacyInfo.xcprivacy"], check=True)
+    resource_bundle = resources / "UnrarKitResources.bundle"
+    bundle_info = resource_bundle / "Contents/Info.plist"
+    for info in [resources / "Info.plist", bundle_info if bundle_info.exists() else resource_bundle / "Info.plist"]:
+        with info.open("rb") as stream:
+            metadata = plistlib.load(stream)
+        for key, value in expected.items():
+            if metadata.get(key) != value:
+                sys.exit(f"{info}: {key} is {metadata.get(key)!r}, expected {value!r}")
     binary = framework / "UnrarKit"
+    if macho_platform == "MACOS":
+        library_handle = ctypes.CDLL(str(binary.resolve()))
+        release = expected["AbbeyCodeReleaseVersion"].encode()
+        symbol = (ctypes.c_char * (len(release) + 1)).in_dll(library_handle, "UnrarKitVersionString")
+        build = ctypes.c_double.in_dll(library_handle, "UnrarKitVersionNumber")
+        if symbol.value != release or build.value != int(expected["CFBundleVersion"]):
+            sys.exit(f"{binary} exports unexpected version symbols: {symbol.value!r} ({build.value})")
     imports = subprocess.check_output(["xcrun", "nm", "-arch", "all", "-u", binary], text=True)
     if "_statvfs" in imports.splitlines():
         sys.exit(f"{binary} imports the unused disk-space API statvfs")

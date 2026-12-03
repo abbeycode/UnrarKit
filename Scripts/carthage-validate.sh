@@ -12,10 +12,16 @@ if [[ -n "$archive" ]]; then
 fi
 validation_dir=$(mktemp -d "${TMPDIR:-/tmp}/unrarkit-carthage.XXXXXX")
 trap 'rm -rf "$validation_dir"' EXIT
+version_config="$validation_dir/Version.xcconfig"
+tag=${CIRCLE_TAG:-${URK_RELEASE_TAG:-}}
+python3 "$repo/Scripts/release.py" xcconfig ${tag:+"$tag"} > "$version_config"
+# Use the same resolved tag as a source consumer. The expected settings above
+# are for post-build verification only.
+unset XCODE_XCCONFIG_FILE CIRCLE_TAG URK_RELEASE_TAG
 cd "$validation_dir"
 
 # Consume the checkout as a dependency, including the merge commit on pull requests.
-printf 'git "%s" "%s"\n' "$repo" "$commit" > Cartfile
+printf 'git "%s" "%s"\n' "$repo" "${tag:-$commit}" > Cartfile
 carthage bootstrap --use-xcframeworks --no-use-binaries --configuration "$configuration" --verbose
 
 framework=Carthage/Build/UnrarKit.xcframework
@@ -51,7 +57,7 @@ print(json.dumps({"1.0.0": Path(sys.argv[1]).as_uri()}))
 PY
 echo 'binary "UnrarKit.json" == 1.0.0' > Cartfile
 carthage update --use-xcframeworks --platform iOS,macOS,visionOS
-python3 "$repo/Scripts/verify-carthage-xcframework.py" "$framework"
+python3 "$repo/Scripts/verify-carthage-xcframework.py" "$framework" "$version_config"
 
 if [[ -n "$archive" ]]; then
     unzip -q "$zip" -d extracted

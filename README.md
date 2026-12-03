@@ -37,7 +37,7 @@ Add UnrarKit to your Cartfile.
 
     github "abbeycode/UnrarKit" "v2.11"
 
-Run `carthage update UnrarKit --use-xcframeworks`. Add `Carthage/Build/UnrarKit.xcframework` to your app target and select **Embed & Sign**.
+Run `carthage update UnrarKit --use-xcframeworks`. If your Cartfile pins a release, `carthage bootstrap --use-xcframeworks --no-use-binaries` builds it from source with the same version and build number as the published XCFramework. Add `Carthage/Build/UnrarKit.xcframework` to your app target and select **Embed & Sign**.
 
 For Mac Catalyst, use the Swift package or the release XCFramework. To build the XCFramework locally from the current commit, run `./Scripts/archive-carthage.sh`. The resulting `UnrarKit.xcframework.zip` includes Mac Catalyst for Apple silicon and Intel.
 
@@ -276,39 +276,27 @@ On the Apple Vision Pro simulator, CircleCI runs the Complete plan and verifies 
 
 # Publishing a release
 
-CircleCI uses Xcode 27.2 for tests, example app analysis, package validation, and tagged releases. On a version tag such as `2.11.0`, `2.11.1`, or `2.11.0-beta1`, the `validate-packages` job builds the release XCFramework for macOS 12.0, iOS 15.0, Mac Catalyst 15.0, and visionOS 1.0. After Carthage and SwiftPM validation pass, the GitHub job attaches `UnrarKit.xcframework.zip` to the release with its changelog notes. Beta tags produce prereleases.
+Release from the green commit on the version branch. Write the release-specific notes as Markdown in a file outside the checkout, then run the following commands (substitute the intended tag and notes file).
 
-The GitHub job uses the `unrarkit-release` CircleCI context. Restrict it to this project and trusted release tags. Set `GH_TOKEN` to a token with Contents write access to this repository.
+```sh
+git fetch origin v2.11
+git switch --detach origin/v2.11
+tag=2.11.0-beta2
+python3 Scripts/release.py tag "$tag" /tmp/unrarkit-release-notes.md
+python3 Scripts/release.py notes "$tag"
+git push --no-follow-tags origin "refs/tags/$tag"
+```
 
-Before pushing a build, you must:
+The helper creates one local annotated tag on HEAD. Its final `UnrarKit-Build` trailer records one plus the number of release tags already on origin for the same numeric marketing version. For example, `2.0-beta`, `2.0-beta2`, `2.0-beta3`, and `2.0.0-beta4` all count toward `2.0.0`. Historical RC tags count too. Create and push one release at a time so the next tag sees the previous one on origin. Use a distinct commit for each release so SwiftPM can identify the tag unambiguously.
 
-1. Add the release notes to the [CHANGELOG.md](CHANGELOG.md), and commit
-2. Run [set-version](Scripts/set-version.sh), like so:
+Branch pushes keep the normal CircleCI test and package validation jobs. A release tag runs the platform tests and validates Carthage and SwiftPM with Xcode 27.2. The GitHub job then publishes the tested XCFramework ZIP with the tag's notes. Beta tags produce prereleases. The job uses the `unrarkit-release` CircleCI context with a project-restricted `GH_TOKEN` that has Contents write access.
 
-    `./Scripts/set-version.sh <version number>`
+**Building a release locally.** With the tagged commit checked out, run `URK_RELEASE_TAG="$tag" ./Scripts/archive-carthage.sh`. For a direct Xcode build, run `python3 Scripts/release.py xcconfig "$tag" > /tmp/UnrarKit-version.xcconfig` and pass `-xcconfig /tmp/UnrarKit-version.xcconfig` to `xcodebuild`. The tag object is sufficient even in a shallow clone. The built framework and resource bundle report the full tag in `AbbeyCodeReleaseVersion`, the normalized marketing version in `CFBundleShortVersionString`, and the recorded build in `CFBundleVersion`. A Carthage source build reads its release tag from the consumer’s `Cartfile.resolved` and the build number from the annotated tag in Carthage’s local Git cache (or the dependency’s Git checkout with `--use-submodules`). Revision-pinned Carthage builds and ordinary Xcode builds without release settings use `development`, `0.0.0`, and `0`.
 
-    This does the following:
-
-    1. Sets the numeric marketing version in the framework and resource bundle and increments their shared build number. For example, `2.11.0-beta1` uses marketing version `2.11.0`. Both plists record the full version in `AbbeyCodeReleaseVersion`.
-
-    2. Makes an annotated tag whose message contains the release notes entered in Step 1
-
-If the version is already prepared, run `Scripts/set-version.sh --verify <version>` on the commit you intend to tag. You can then create the annotated tag manually, including after further code changes.
-
-Push the commit and annotated tag with `git push --follow-tags` [<sup id=a1>1</sup>](#f1), then check the `publish-github` job in [CircleCI](https://app.circleci.com/pipelines/github/abbeycode/UnrarKit).
+**SwiftPM.** The from-source library exports the full tag in `UnrarKitVersionString` and the build number in `UnrarKitVersionNumber`. SwiftPM supplies the tag name through its manifest context. The manifest reads the build trailer from the checkout or the local SwiftPM Git cache. If only the tag name is available, the string retains the tag and the number is zero. Without a unique release tag on the commit (including a vendored copy without its own Git metadata), the symbols report `development` and zero. SwiftPM generates its own resource bundle Info.plist. Earlier releases retain the metadata shipped at their original commits.
 
 # Credits
 
 * Dov Frankel (dov@abbey-code.com)
 * Rogerio Pereira Araujo (rogerio.araujo@gmail.com)
 * Vicent Scott (vkan388@gmail.com)
-
-
-
-<hr>
-
-<span id="f1">1</span>: Or set `followTags = true` in your git config to always get this behavior:
-
-    git config --global push.followTags true
-
-[↩](#a1)
