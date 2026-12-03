@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>AbbeyCodeReleaseVersion</key>
-	<string>2.11.0-beta1</string>
+	<string>$(URK_RELEASE_VERSION)</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>English</string>
 	<key>CFBundleIdentifier</key>
@@ -15,11 +15,11 @@
 	<key>CFBundlePackageType</key>
 	<string>BNDL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>2.11.0</string>
+	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleSignature</key>
 	<string>????</string>
 	<key>CFBundleVersion</key>
-	<string>686</string>
+	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>NSHumanReadableCopyright</key>
 	<string>Copyright © 2017 Abbey Code. All rights reserved.</string>
 </dict>

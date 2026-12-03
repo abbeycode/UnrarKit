@@ -8,10 +8,10 @@
 
 #import <Foundation/Foundation.h>
 
-//! Project version number for UnrarKit.
+//! Build number within the marketing version, or zero when unavailable.
 FOUNDATION_EXPORT double UnrarKitVersionNumber;
 
-//! Project version string for UnrarKit.
+//! Full release tag, or "development" for an untagged build.
 FOUNDATION_EXPORT const unsigned char UnrarKitVersionString[];
 
 

@@ -10,6 +10,13 @@ executors:
       VISIONOS_TEST_DESTINATION: platform=visionOS Simulator,name=Apple Vision Pro,OS=27.2
 
 commands:
+  fetch-release-tag:
+    steps:
+      - when:
+          condition: << pipeline.git.tag >>
+          steps:
+            - run: git fetch --no-tags origin "refs/tags/$CIRCLE_TAG:refs/tags/$CIRCLE_TAG"
+
   prepare-tests:
     steps:
       - checkout
@@ -128,12 +135,13 @@ jobs:
       # SwiftPM uses this checkout as its Git remote.
       - checkout:
           method: full
+      - fetch-release-tag
+      - run: python3 Tests/release_metadata_test.py
       - run: brew install carthage
       - run:
           name: Validate - Carthage
           command: |
             if [[ -n "${CIRCLE_TAG:-}" ]]; then
-              ./Scripts/set-version.sh --verify "$CIRCLE_TAG"
               mkdir -p release
               ./Scripts/archive-carthage.sh "$PWD/release/UnrarKit.xcframework.zip"
             else
@@ -155,6 +163,7 @@ jobs:
     executor: my-xcode
     steps:
       - checkout
+      - fetch-release-tag
       - attach_workspace:
           at: release
       - run: |

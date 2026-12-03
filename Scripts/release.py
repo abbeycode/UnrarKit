@@ -1,0 +1,85 @@
+"""Create annotated release tags and read their immutable build metadata."""
+import argparse
+import re
+import subprocess
+import sys
+
+VERSION = r"([0-9]+)\.([0-9]+)(?:\.([0-9]+))?"
+TRAILER = "UnrarKit-Build"
+
+
+def marketing_version(tag, historical=False):
+    suffix = r"(?:-(?:beta|RC)[0-9]*)?" if historical else r"(?:-beta[0-9]*)?"
+    match = re.fullmatch(VERSION + suffix, tag)
+    if match:
+        return ".".join(str(int(part or 0)) for part in match.groups())
+
+
+def git(*args):
+    return subprocess.check_output(["git", *args], text=True).rstrip("\n")
+
+
+def create(tag, version, notes):
+    # Peeled refs identify the commit behind an annotated tag. SwiftPM's
+    # currentTag cannot distinguish two releases pointing to the same commit.
+    refs = git("ls-remote", "--tags", "origin")
+    tags = {}
+    for line in refs.splitlines():
+        oid, name = line.split("\trefs/tags/")
+        tags[name[:-3] if name.endswith("^{}") else name] = oid
+    if tag in tags:
+        sys.exit(f"Release tag {tag} already exists on origin")
+    head = git("rev-parse", "HEAD")
+    if head in tags.values():
+        sys.exit("SwiftPM needs an unambiguously tagged release commit. HEAD already has a tag on origin.")
+    build = 1 + sum(marketing_version(name, historical=True) == version for name in tags)
+    if not notes.strip() or re.search(rf"^{TRAILER}:", notes, re.I | re.M):
+        sys.exit(f"Supply nonempty release notes without a {TRAILER} trailer")
+    subprocess.run(["git", "tag", "-a", tag, "-F", "-", "--cleanup=verbatim"],
+                   input=f"{notes.strip()}\n\n{TRAILER}: {build}\n", text=True, check=True)
+
+
+def metadata(tag):
+    ref = f"refs/tags/{tag}"
+    if git("cat-file", "-t", ref) != "tag" or git("rev-parse", ref + "^{commit}") != git("rev-parse", "HEAD"):
+        sys.exit(f"Expected an annotated tag {tag} pointing to HEAD")
+    # Read the original message to preserve Markdown line breaks in the notes.
+    message = git("cat-file", "tag", ref).split("\n\n", 1)[1]
+    signature = git("for-each-ref", "--format=%(contents:signature)", ref)
+    if signature and message.endswith(signature):
+        message = message[:-len(signature)].rstrip()
+    match = re.fullmatch(rf"(.+)\n\n{TRAILER}: ([1-9][0-9]*)\s*", message, re.S)
+    if not match or not match[1].strip() or re.search(rf"^{TRAILER}:", match[1], re.I | re.M):
+        sys.exit(f"Expected release notes and a final {TRAILER} trailer on {tag}")
+    return match[1].rstrip(), match[2]
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    create_parser = commands.add_parser("tag", help="create a local tag from a release notes file")
+    create_parser.add_argument("tag")
+    create_parser.add_argument("notes", type=argparse.FileType("r"))
+    commands.add_parser("notes").add_argument("tag")
+    commands.add_parser("xcconfig").add_argument("tag", nargs="?")
+    args = parser.parse_args()
+    if args.tag:
+        version = marketing_version(args.tag)
+        if not version:
+            parser.error("Expected MAJOR.MINOR[.PATCH][-beta[N]]")
+        if args.command == "tag":
+            create(args.tag, version, args.notes.read())
+            return
+        notes, build = metadata(args.tag)
+        if args.command == "notes":
+            print(notes)
+            return
+    else:
+        version, build = "0.0.0", "0"
+    print(f"MARKETING_VERSION = {version}")
+    print(f"CURRENT_PROJECT_VERSION = {build}")
+    print(f"URK_RELEASE_VERSION = {args.tag or 'development'}")
+
+
+if __name__ == "__main__":
+    main()

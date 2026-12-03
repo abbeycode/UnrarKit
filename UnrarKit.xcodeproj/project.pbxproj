@@ -134,6 +134,7 @@
 		96A043DE1E4CC8D500BD7013 /* FirstVolumeTests.m in Sources */ = {isa = PBXBuildFile; fileRef = 96A043DD1E4CC8D500BD7013 /* FirstVolumeTests.m */; };
 		96A043E01E4D232F00BD7013 /* HasMultipleVolumesTests.m in Sources */ = {isa = PBXBuildFile; fileRef = 96A043DF1E4D232F00BD7013 /* HasMultipleVolumesTests.m */; };
 		96E5D345198B333200A74340 /* Test Data in Resources */ = {isa = PBXBuildFile; fileRef = 964C8AD018D28F1600AD7321 /* Test Data */; };
+		AABBCCDDEE00000000000002 /* UnrarKitVersion.m in Sources */ = {isa = PBXBuildFile; fileRef = AABBCCDDEE00000000000003 /* UnrarKitVersion.m */; };
 		96EA537E1B3CB2C700F79DC6 /* URKFileInfo.m in Sources */ = {isa = PBXBuildFile; fileRef = F3FCD46A1A3262E5003612BF /* URKFileInfo.m */; };
 		96EA53961B3CB2C700F79DC6 /* NSString+UnrarKit.mm in Sources */ = {isa = PBXBuildFile; fileRef = 96DBF7F81A3F72800033B759 /* NSString+UnrarKit.mm */; };
 		96EA53AC1B3CB2C700F79DC6 /* URKArchive.mm in Sources */ = {isa = PBXBuildFile; fileRef = 489CFA0F128B5169005DCC2A /* URKArchive.mm */; };
@@ -335,7 +336,9 @@
 		96F450781B385AF800679597 /* ListFilenamesTests.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = ListFilenamesTests.m; sourceTree = "<group>"; };
 		96F4507A1B385BCD00679597 /* ExtractFilesTests.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = ExtractFilesTests.m; sourceTree = "<group>"; };
 		F3FCD4691A3262E5003612BF /* URKFileInfo.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = URKFileInfo.h; sourceTree = "<group>"; };
+		AABBCCDDEE00000000000003 /* UnrarKitVersion.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = UnrarKitVersion.m; sourceTree = "<group>"; };
 		F3FCD46A1A3262E5003612BF /* URKFileInfo.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = URKFileInfo.m; sourceTree = "<group>"; };
+		AABBCCDDEE00000000000001 /* Version.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = "Version.xcconfig"; sourceTree = "<group>"; };
 		C55E7E8D15EC44949A525511 /* Project-Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = "Project-Release.xcconfig"; sourceTree = "<group>"; };
 		4159EC26B4C14767B68A0B19 /* Resources-Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = "Resources-Release.xcconfig"; sourceTree = "<group>"; };
 		338A7C66E4E24135B00519EF /* UnRAR-Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = "UnRAR-Release.xcconfig"; sourceTree = "<group>"; };
@@ -425,6 +428,7 @@
 				489CFA0F128B5169005DCC2A /* URKArchive.mm */,
 				F3FCD4691A3262E5003612BF /* URKFileInfo.h */,
 				7AE4C9F027FBB6BA0031B32B /* URKFileInfo-Private.h */,
+				AABBCCDDEE00000000000003 /* UnrarKitVersion.m */,
 				F3FCD46A1A3262E5003612BF /* URKFileInfo.m */,
 				96BF58BA1F3A487100BC24E1 /* UnrarKitMacros.h */,
 				7A0668EC1FBBAA3100437F5F /* Supporting Files */,
@@ -650,6 +654,7 @@
 		3CE6EE9E076F498B8EE0BAA9 /* Config */ = {
 			isa = PBXGroup;
 			children = (
+				AABBCCDDEE00000000000001 /* Version.xcconfig */,
 				C55E7E8D15EC44949A525511 /* Project-Release.xcconfig */,
 				4159EC26B4C14767B68A0B19 /* Resources-Release.xcconfig */,
 				338A7C66E4E24135B00519EF /* UnRAR-Release.xcconfig */,
@@ -984,6 +989,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				AABBCCDDEE00000000000002 /* UnrarKitVersion.m in Sources */,
 				96EA537E1B3CB2C700F79DC6 /* URKFileInfo.m in Sources */,
 				96EA53961B3CB2C700F79DC6 /* NSString+UnrarKit.mm in Sources */,
 				96EA53AC1B3CB2C700F79DC6 /* URKArchive.mm in Sources */,
@@ -1023,6 +1029,7 @@
 /* Begin XCBuildConfiguration section */
 		1DEB922308733DC00010E9CD /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = AABBCCDDEE00000000000001 /* Version.xcconfig */;
 			buildSettings = {
 				CLANG_ANALYZER_LOCALIZABILITY_NONLOCALIZED = YES;
 				CLANG_CXX_LIBRARY = "libc++";

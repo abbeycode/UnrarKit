@@ -31,7 +31,7 @@ asset_name=${archive##*/}
 unzip -tq "$archive"
 notes=$(mktemp)
 trap 'rm -f "$notes"' EXIT
-./Scripts/get-release-notes.py "$tag" > "$notes"
+python3 Scripts/release.py notes "$tag" > "$notes"
 release_args=(--repo "$repo" --title "v$tag" --notes-file "$notes")
 if [[ "$tag" == *-beta* ]]; then
     release_args+=(--prerelease)
