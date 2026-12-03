@@ -15,6 +15,18 @@ def marketing_version(tag, historical=False):
         return ".".join(str(int(part or 0)) for part in match.groups())
 
 
+def swiftpm_version(tag):
+    # A toolchain-specific tag can override a plain tag. A leading v and
+    # SemVer build metadata also leave the resolved package version unchanged.
+    match = re.fullmatch(r"v?([^+@]+)(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?"
+                         r"(?:@swift-[0-9]+(?:\.[0-9]+){0,2})?", tag)
+    if match:
+        release = match[1]
+        version = marketing_version(release)
+        if version:
+            return version, release.partition("-")[2]
+
+
 def git(*args, repository=None):
     return subprocess.check_output(["git", *args], cwd=repository, text=True).rstrip("\n")
 
@@ -31,12 +43,11 @@ def create(tag, version, notes):
         tags.add(name)
         if oid == head and marketing_version(name):
             sys.exit(f"SwiftPM needs one release tag per commit. HEAD already has release tag {name} on origin.")
-    version_tags = sorted(name for name in tags if marketing_version(name, historical=True) == version)
-    prerelease = tag.partition("-")[2]
-    for name in version_tags:
-        if name.partition("-")[2] == prerelease:
+    requested = swiftpm_version(tag)
+    for name in tags:
+        if swiftpm_version(name) == requested:
             sys.exit(f"Release tag {name} on origin already represents the SwiftPM version requested by {tag}")
-    build = 1 + len(version_tags)
+    build = 1 + sum(marketing_version(name, historical=True) == version for name in tags)
     if not notes.strip() or re.search(rf"^{TRAILER}:", notes, re.I | re.M):
         sys.exit(f"Supply nonempty release notes without a {TRAILER} trailer")
     subprocess.run(["git", "tag", "-a", "-F", "-", "--cleanup=verbatim", tag, head],

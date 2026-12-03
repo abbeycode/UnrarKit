@@ -22,6 +22,7 @@ class ReleaseMetadataTests(unittest.TestCase):
             self.git("config", "user.email", "test@example.invalid")
             self.commit()
             for tag in ["2.0-beta", "2.0-beta2", "2.0-beta3", "2.0.0-beta4",
+                        "v2.0-beta8", "2.0.0-beta9+ci.1", "2.0-beta10@swift-6.2",
                         "2.0.0-RC1", "2.0.1-beta", "2.0-snapshot", "12.0", "unrelated"]:
                 self.git("tag", tag)
             self.git("push", "origin", "--tags")
@@ -33,8 +34,9 @@ class ReleaseMetadataTests(unittest.TestCase):
             self.assertFails(*RELEASE, "tag", tag, notes)
             self.commit()
             # SwiftPM treats the omitted patch as zero, including on other commits.
-            self.assertFails(*RELEASE, "tag", "2.0-beta4", notes)
-            self.assertFails(*RELEASE, "tag", "2.0.0-beta2", notes)
+            for duplicate in ("2.0-beta4", "2.0.0-beta2", "2.0.0-beta8", "2.0-beta9", "2.0.0-beta10"):
+                with self.subTest(duplicate=duplicate):
+                    self.assertFails(*RELEASE, "tag", duplicate, notes)
             self.git("tag", "ci-verified")
             self.git("push", "origin", "refs/tags/ci-verified")
             commit = self.git("rev-parse", "HEAD")
