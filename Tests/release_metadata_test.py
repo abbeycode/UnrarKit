@@ -1,4 +1,5 @@
 """Exercise the maintainer's tag commands against a disposable release remote."""
+import json
 import os
 import plistlib
 from pathlib import Path
@@ -31,6 +32,9 @@ class ReleaseMetadataTests(unittest.TestCase):
             tag = "2.0.0-beta5"
             self.assertFails(*RELEASE, "tag", tag, notes)
             self.commit()
+            # SwiftPM treats the omitted patch as zero, including on other commits.
+            self.assertFails(*RELEASE, "tag", "2.0-beta4", notes)
+            self.assertFails(*RELEASE, "tag", "2.0.0-beta2", notes)
             self.git("tag", "ci-verified")
             self.git("push", "origin", "refs/tags/ci-verified")
             commit = self.git("rev-parse", "HEAD")
@@ -48,6 +52,8 @@ class ReleaseMetadataTests(unittest.TestCase):
             self.run_command(*RELEASE, "tag", "2.0", notes)
             self.assertIn("CURRENT_PROJECT_VERSION = 7\n", self.run_command(*RELEASE, "xcconfig", "2.0"))
             self.git("push", "--no-follow-tags", "origin", "refs/tags/2.0")
+            self.commit()
+            self.assertFails(*RELEASE, "tag", "2.0.0", notes)
             shallow = Path(directory) / "shallow"
             self.git("clone", "--depth=1", "--branch", tag, origin.as_uri(), shallow)
             self.assertEqual(self.run_command(*RELEASE, "xcconfig", tag, cwd=shallow), expected)
@@ -57,6 +63,24 @@ class ReleaseMetadataTests(unittest.TestCase):
             self.assertFails(*RELEASE, "notes", "2.1")
             self.assertFails(*RELEASE, "tag", "invalid", notes)
             self.assertIn("URK_RELEASE_VERSION = development", self.run_command(*RELEASE, "xcconfig"))
+
+    def test_swiftpm_build_trailer_ignores_git_separator(self):
+        manifest = Path(__file__).resolve().parents[1] / "Package.swift"
+        with tempfile.TemporaryDirectory() as directory:
+            self.repo = Path(directory)
+            self.git("init")
+            self.git("config", "user.name", "Release Test")
+            self.git("config", "user.email", "test@example.invalid")
+            self.git("config", "trailer.separators", "=")
+            (self.repo / manifest.name).write_bytes(manifest.read_bytes())
+            self.git("add", manifest.name)
+            self.commit()
+            self.git("tag", "-a", "2.11.0-beta6", "-m", "Notes", "-m", "UnrarKit-Build: 6")
+            package = json.loads(self.run_command("swift", "package", "--manifest-cache", "none", "dump-package"))
+            target = next(t for t in package["targets"] if t["name"] == "UnrarKit")
+            defines = [s["kind"]["define"]["_0"] for s in target["settings"] if "define" in s["kind"]]
+            self.assertIn("URK_RELEASE=2.11.0-beta6", defines)
+            self.assertIn("URK_BUILD=6", defines)
 
     def test_carthage_source_version(self):
         project = Path(__file__).resolve().parents[1]

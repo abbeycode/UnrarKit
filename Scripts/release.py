@@ -31,9 +31,12 @@ def create(tag, version, notes):
         tags.add(name)
         if oid == head and marketing_version(name):
             sys.exit(f"SwiftPM needs one release tag per commit. HEAD already has release tag {name} on origin.")
-    if tag in tags:
-        sys.exit(f"Release tag {tag} already exists on origin")
-    build = 1 + sum(marketing_version(name, historical=True) == version for name in tags)
+    version_tags = sorted(name for name in tags if marketing_version(name, historical=True) == version)
+    prerelease = tag.partition("-")[2]
+    for name in version_tags:
+        if name.partition("-")[2] == prerelease:
+            sys.exit(f"Release tag {name} on origin already represents the SwiftPM version requested by {tag}")
+    build = 1 + len(version_tags)
     if not notes.strip() or re.search(rf"^{TRAILER}:", notes, re.I | re.M):
         sys.exit(f"Supply nonempty release notes without a {TRAILER} trailer")
     subprocess.run(["git", "tag", "-a", "-F", "-", "--cleanup=verbatim", tag, head],

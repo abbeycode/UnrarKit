@@ -42,7 +42,7 @@ func packageVersion() -> (tag: String, build: String) {
         releases[tag] = "0"
     }
     for repository in repositories {
-        let refs = git(repository, ["for-each-ref", "--points-at", info.currentCommit,
+        let refs = git(repository, ["-c", "trailer.separators=:", "for-each-ref", "--points-at", info.currentCommit,
                                     "--format=%(refname:strip=2)%09%(trailers:key=UnrarKit-Build,valueonly,separator=%2c)",
                                     "refs/tags"])
         for line in refs.split(separator: "\n") {
